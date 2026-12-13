@@ -21,6 +21,7 @@ import { MarkdownView } from './MarkdownView';
 import { CodeEditor } from './CodeEditor';
 import { highlightCCode } from '../lib/markdown';
 import { previewFSRSIntervals } from '../lib/fsrs';
+import { apiCompileRun, apiJudge } from '../lib/judgeClient';
 
 interface CodingWorkspaceProps {
   question: Question;
@@ -184,19 +185,14 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
     setBusy('run');
     setConsoleTab('custom');
     try {
-      const res = await fetch('/api/compile-run', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          mode: question.type,
-          code,
-          blanks: isCodeBlank ? blanks : null,
-          judgeTemplate: question.judgeTemplate,
-          codeTemplate: question.codeTemplate,
-          stdin: customStdin,
-        }),
+      const data = await apiCompileRun({
+        mode: question.type,
+        code,
+        blanks: isCodeBlank ? blanks : null,
+        judgeTemplate: question.judgeTemplate,
+        codeTemplate: question.codeTemplate,
+        stdin: customStdin,
       });
-      const data: JudgeResponse = await res.json();
       setCustomRes(data);
     } catch (e) {
       setCustomRes({ status: 'ERR', label: '网络请求失败', detail: String(e) });
@@ -243,20 +239,14 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
             }));
 
       if (testpoints.length === 0) {
-        // Compile-only verification fallback
-        const res = await fetch('/api/compile-run', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            mode: question.type,
-            code,
-            blanks: isCodeBlank ? blanks : null,
-            judgeTemplate: question.judgeTemplate,
-            codeTemplate: question.codeTemplate,
-            stdin: customStdin,
-          }),
+        const data = await apiCompileRun({
+          mode: question.type,
+          code,
+          blanks: isCodeBlank ? blanks : null,
+          judgeTemplate: question.judgeTemplate,
+          codeTemplate: question.codeTemplate,
+          stdin: customStdin,
         });
-        const data: JudgeResponse = await res.json();
         const ok = data.status === 'OK';
         setJudgeRes({
           ...data,
@@ -269,20 +259,15 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
         return;
       }
 
-      const res = await fetch('/api/judge', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          mode: question.type,
-          code,
-          blanks: isCodeBlank ? blanks : null,
-          judgeTemplate: question.judgeTemplate,
-          codeTemplate: question.codeTemplate,
-          testpoints,
-          totalScore: question.score,
-        }),
+      const data = await apiJudge({
+        mode: question.type,
+        code,
+        blanks: isCodeBlank ? blanks : null,
+        judgeTemplate: question.judgeTemplate,
+        codeTemplate: question.codeTemplate,
+        testpoints,
+        totalScore: question.score,
       });
-      const data: JudgeResponse = await res.json();
       setJudgeRes(data);
       onRecordResult(data.status === 'AC', data.status);
     } catch (e) {

@@ -2,9 +2,11 @@
 
 > 浙江大学 2026 秋冬《C 程序设计基础》（倪王泽）全册 22 套 PTA 原题 · 769 道校对真题 · FSRS 艾宾浩斯智能复习 · 云端三引擎冗余 GCC C99 在线判题 IDE · 全真期末模拟考场
 
-[![Live Demo](https://img.shields.io/badge/Live-Netlify%20Permanent%20Domain-0E6B6B?style=flat-square)](https://zju-c-master.netlify.app)
-[![Questions](https://img.shields.io/badge/PTA%20Bank-22%20Sets%20%7C%20769%20Problems-D96B27?style=flat-square)](#题库覆盖范围)
+[![Live Demo](https://img.shields.io/badge/Live-Permanent%20Domain-0E6B6B?style=flat-square)](https://galaxy-hub567.github.io/zju-c-master/)
+[![Questions](https://img.shields.io/badge/PTA%20Bank-22%20Sets%20%7C%20769%20Problems-D96B27?style=flat-square)](#核心特性)
 [![Compiler](https://img.shields.io/badge/Online%20Judge-GCC%20C99%20Triple--Engine-0E8A5C?style=flat-square)](#核心特性)
+
+**永久在线访问地址**：👉 [https://galaxy-hub567.github.io/zju-c-master/](https://galaxy-hub567.github.io/zju-c-master/)
 
 ---
 

@@ -18,6 +18,7 @@ import type { FSRSRating, JudgeResponse, ProblemSetMeta, Question, QuestionRecor
 import { MarkdownView } from './MarkdownView';
 import { CodingWorkspace } from './CodingWorkspace';
 import { previewFSRSIntervals } from '../lib/fsrs';
+import { apiVerifySnippet } from '../lib/judgeClient';
 
 export interface PracticeFilters {
   setKey: string;   // 'ALL' or specific setKey
@@ -267,12 +268,7 @@ export const PracticeView: React.FC<PracticeViewProps> = ({
     if (!current?.runnableSnippet) return;
     setSnippetRunning(true);
     try {
-      const res = await fetch('/api/verify-snippet', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code: current.runnableSnippet }),
-      });
-      const data: JudgeResponse = await res.json();
+      const data = await apiVerifySnippet(current.runnableSnippet);
       setSnippetResult(data);
     } catch (e) {
       setSnippetResult({ status: 'ERR', label: '运行失败', detail: String(e) });

@@ -50,9 +50,10 @@ export default function App() {
     saveProgress(progress);
   }, [progress]);
 
-  // Load unified 769-question bank
+  // Load unified 769-question bank (works cleanly on both root domain & GitHub Pages subpath)
   useEffect(() => {
-    fetch('/data/bank.json')
+    const baseUrl = (import.meta.env.BASE_URL || './').replace(/\/?$/, '/');
+    fetch(`${baseUrl}data/bank.json`)
       .then((r) => {
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         return r.json();

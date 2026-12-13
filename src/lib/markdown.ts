@@ -65,9 +65,12 @@ function renderInline(raw: string): string {
 
   let s = raw;
 
-  // Images ![alt](src)
+  // Images ![alt](src) — resolve relative to BASE_URL so both GitHub Pages subpath & root domain work cleanly
+  const baseUrl = (import.meta.env.BASE_URL || './').replace(/\/?$/, '/');
   s = s.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_, alt, src) => {
-    const cleanSrc = src.startsWith('/images/') || src.startsWith('http') ? src : `/images/${src.split('/').pop()}`;
+    const cleanSrc = src.startsWith('http')
+      ? src
+      : `${baseUrl}images/${src.split('/').pop()}`;
     return stash(`<img src="${escapeHtml(cleanSrc)}" alt="${escapeHtml(alt || '题图')}" loading="lazy" />`);
   });
 
