@@ -10,5 +10,6 @@ data/raw_extracted/
 data/tex_build/
 data/existing_15_sets.json
 data/new_7_sets.json
+data/classroom_86992/
 __pycache__/
 *.pyc

@@ -4,11 +4,12 @@ const STORAGE_KEY = 'zju_c_master_progress_v1';
 
 export const DEFAULT_SETTINGS: UserSettings = {
   theme: 'light',
-  examDate: '2027-01-10',
+  examDate: '2027-01-15',
   dailyGoal: 35,
   soundEnabled: true,
   autoAdvance: false,
   editorFontSize: 14,
+  customGroupNotes: '',
 };
 
 export function createEmptyProgress(): UserProgress {
@@ -25,11 +26,15 @@ export function loadProgress(): UserProgress {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return createEmptyProgress();
     const parsed = JSON.parse(raw);
+    const mergedSettings: UserSettings = { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) };
+    if (mergedSettings.examDate === '2027-01-10') {
+      mergedSettings.examDate = '2027-01-15';
+    }
     return {
       records: parsed.records || {},
       dailyActivity: parsed.dailyActivity || {},
       exams: Array.isArray(parsed.exams) ? parsed.exams : [],
-      settings: { ...DEFAULT_SETTINGS, ...(parsed.settings || {}) },
+      settings: mergedSettings,
     };
   } catch {
     return createEmptyProgress();

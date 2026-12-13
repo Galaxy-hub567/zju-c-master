@@ -5,6 +5,7 @@ import {
   Brain,
   GraduationCap,
   BookMarked,
+  Megaphone,
   Search,
   Sun,
   Moon,
@@ -18,7 +19,8 @@ import { scheduleFSRS } from './lib/fsrs';
 import { DashboardView } from './components/DashboardView';
 import { PracticeView, type PracticeFilters } from './components/PracticeView';
 import { ReviewView } from './components/ReviewView';
-import { ExamView } from './components/ExamView';
+import { ExamView, type ExamPreset } from './components/ExamView';
+import { CourseGuideView } from './components/CourseGuideView';
 import { CheatsheetView } from './components/CheatsheetView';
 import { CommandPalette } from './components/CommandPalette';
 import { SettingsModal } from './components/SettingsModal';
@@ -37,6 +39,7 @@ export default function App() {
   const [activeQuestionId, setActiveQuestionId] = useState<string | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [pendingExamPreset, setPendingExamPreset] = useState<ExamPreset | null>(null);
 
   // Apply theme class to document root
   useEffect(() => {
@@ -291,6 +294,7 @@ export default function App() {
     { id: 'practice', label: '极速刷题', icon: Zap },
     { id: 'review', label: '智能复习', icon: Brain, badge: dueCount || undefined },
     { id: 'exam', label: '模拟考场', icon: GraduationCap },
+    { id: 'guide', label: '考情与资料', icon: Megaphone },
     { id: 'cheatsheet', label: '考前速记', icon: BookMarked },
   ];
 
@@ -422,6 +426,7 @@ export default function App() {
             }}
             onStartReview={() => setTab('review')}
             onStartExam={() => setTab('exam')}
+            onOpenGuide={() => setTab('guide')}
             onQuickSprint={(mode) => {
               if (mode === 'coding') {
                 setFilters({ setKey: 'ALL', topic: 'ALL', qtype: 'coding_all', status: 'ALL' });
@@ -476,8 +481,36 @@ export default function App() {
             questions={bank.questions}
             records={progress.records}
             examHistory={progress.exams}
+            theme={progress.settings.theme}
+            editorFontSize={progress.settings.editorFontSize}
+            onEditorFontSizeChange={(editorFontSize) => updateSettings({ editorFontSize })}
+            autoStartPreset={pendingExamPreset}
+            onConsumeAutoStart={() => setPendingExamPreset(null)}
             onFinishExam={handleFinishExam}
             onJumpToQuestion={(q) => jumpToQuestion(q, 'ALL')}
+          />
+        )}
+
+        {tab === 'guide' && (
+          <CourseGuideView
+            questions={bank.questions}
+            customGroupNotes={progress.settings.customGroupNotes || ''}
+            onUpdateCustomNotes={(customGroupNotes) => updateSettings({ customGroupNotes })}
+            onJumpToSet={(setKey) => {
+              setFilters({ setKey, topic: 'ALL', qtype: 'ALL', status: 'ALL' });
+              const first = bank.questions.find((q) => q.setKey === setKey);
+              if (first) setActiveQuestionId(first.id);
+              setTab('practice');
+            }}
+            onJumpToQuestion={(q) => jumpToQuestion(q, 'ALL')}
+            onStartTheoryExam={() => {
+              setPendingExamPreset('theory_40');
+              setTab('exam');
+            }}
+            onStartLabExam={() => {
+              setPendingExamPreset('lab_80');
+              setTab('exam');
+            }}
           />
         )}
 

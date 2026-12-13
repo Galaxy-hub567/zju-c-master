@@ -125,6 +125,7 @@ export interface UserSettings {
   soundEnabled: boolean;
   autoAdvance: boolean;
   editorFontSize: number;
+  customGroupNotes?: string;
 }
 
 export interface UserProgress {
@@ -168,4 +169,4 @@ export interface JudgeResponse {
   error?: string;
 }
 
-export type AppTab = 'dashboard' | 'practice' | 'review' | 'exam' | 'cheatsheet';
+export type AppTab = 'dashboard' | 'practice' | 'review' | 'exam' | 'guide' | 'cheatsheet';

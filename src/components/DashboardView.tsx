@@ -22,6 +22,7 @@ interface DashboardViewProps {
   onStartTopic: (topic: string) => void;
   onStartReview: () => void;
   onStartExam: () => void;
+  onOpenGuide: () => void;
   onQuickSprint: (mode: 'unseen' | 'coding' | 'wrong') => void;
   onUpdateExamDate: (date: string) => void;
 }
@@ -43,6 +44,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onStartTopic,
   onStartReview,
   onStartExam,
+  onOpenGuide,
   onQuickSprint,
   onUpdateExamDate,
 }) => {
@@ -255,6 +257,25 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </div>
           </div>
         </div>
+      </section>
+
+      {/* Official Exam Notice Strip (CS1002G Ni Wangze) */}
+      <section
+        onClick={onOpenGuide}
+        className="rounded-xl px-4 py-3 border flex flex-col sm:flex-row sm:items-center justify-between gap-2 cursor-pointer transition-colors hover:border-[var(--accent)]"
+        style={{ backgroundColor: 'var(--accent-soft)', borderColor: 'var(--accent)' }}
+      >
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span className="font-bold px-2 py-0.5 rounded text-white" style={{ backgroundColor: 'var(--accent)' }}>
+            本班正式考情
+          </span>
+          <span className="font-semibold" style={{ color: 'var(--ink-primary)' }}>
+            2027-01-15（周五）13:00–15:00 紫金港机房闭卷机考：40分钟理论（设最低斩杀线）+ 80分钟实验（2程序填空+1编程）· 平时50%+期末50%
+          </span>
+        </div>
+        <span className="text-xs font-bold shrink-0" style={{ color: 'var(--accent)' }}>
+          查看完整考纲与作业 DDL →
+        </span>
       </section>
 
       {/* 4 Key KPI Tiles */}
