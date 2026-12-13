@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.netlify/
+.env
+.env.*
+*.log
+.DS_Store
+Thumbs.db
+data/raw_extracted/
+data/tex_build/
+data/existing_15_sets.json
+data/new_7_sets.json
+__pycache__/
+*.pyc
