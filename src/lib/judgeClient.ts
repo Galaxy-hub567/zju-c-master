@@ -256,7 +256,8 @@ async function compileAndRunDirect(source: string, stdin: string): Promise<Judge
 function shouldTryLocalApi(): boolean {
   if (typeof window === 'undefined') return false;
   const host = window.location.hostname;
-  return host === 'localhost' || host === '127.0.0.1' || host.endsWith('.netlify.app');
+  const port = window.location.port;
+  return ((host === 'localhost' || host === '127.0.0.1') && (port === '8888' || port === '3000')) || host.endsWith('.netlify.app');
 }
 
 export async function apiCompileRun(payload: {

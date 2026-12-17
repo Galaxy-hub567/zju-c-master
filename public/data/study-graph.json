@@ -1,0 +1,4301 @@
+{
+  "meta": {
+    "totalRawQuestions": 769,
+    "totalUniqueQuestions": 687,
+    "foldedDuplicates": 82,
+    "duplicateGroupCount": 67,
+    "chapterCount": 8,
+    "conceptCount": 21,
+    "siblingGroupCount": 35,
+    "compilerVerified": true,
+    "semanticAuditedBy": "GPT-6.3 (gpt-6.3-astra) + TinyCC C99 + Independent PTA Auditor"
+  },
+  "chapters": [
+    {
+      "id": "ch_pointers",
+      "order": 1,
+      "title": "指针与动态内存",
+      "shortTitle": "指针",
+      "topicName": "指针专题",
+      "quizBadge": "12/23 小测上机必考 1 题",
+      "quizPriority": true,
+      "summary": "理解地址与解引用、*p++ 四连运算、数组指针与指针数组，以及指针形参回写与动态内存。"
+    },
+    {
+      "id": "ch_recursion",
+      "order": 2,
+      "title": "递归函数",
+      "shortTitle": "递归",
+      "topicName": "函数与递归",
+      "quizBadge": "12/23 小测上机必考 1 题",
+      "quizPriority": true,
+      "summary": "把握基准出口、参数收敛度量、多分支递推与「先递归后打印」的调用栈回溯顺序。"
+    },
+    {
+      "id": "ch_structs",
+      "order": 3,
+      "title": "结构体与链表",
+      "shortTitle": "结构体",
+      "topicName": "结构体与链表",
+      "quizBadge": "12/23 小测上机必考 1 题",
+      "quizPriority": true,
+      "summary": "区分 . 与 -> 访问、结构体数组查找排序与输入换行清理，理解内存对齐与单链表改线顺序。"
+    },
+    {
+      "id": "ch_basics",
+      "order": 4,
+      "title": "类型、表达式与输入输出",
+      "shortTitle": "基础表达式",
+      "topicName": "语法基础与表达式",
+      "quizBadge": "全册理论",
+      "quizPriority": false,
+      "summary": "标识符与常量合法性、整除取余与优先级、关系连写与逻辑短路、溢出转换与 scanf/printf 格式。"
+    },
+    {
+      "id": "ch_control",
+      "order": 5,
+      "title": "分支与循环",
+      "shortTitle": "分支循环",
+      "topicName": "分支与循环",
+      "quizBadge": "全册理论",
+      "quizPriority": false,
+      "summary": "if(k=0) 赋值误用、else 就近配对、switch 穿透与负数取余、循环退出终态与 break/continue。"
+    },
+    {
+      "id": "ch_functions",
+      "order": 6,
+      "title": "函数与变量生存期",
+      "shortTitle": "函数作用域",
+      "topicName": "函数与递归",
+      "quizBadge": "全册理论",
+      "quizPriority": false,
+      "summary": "函数声明、单向值传递、数组形参退化、static 静态存储期与块作用域遮蔽规则。"
+    },
+    {
+      "id": "ch_macros",
+      "order": 7,
+      "title": "宏与预处理",
+      "shortTitle": "宏预处理",
+      "topicName": "宏与预处理",
+      "quizBadge": "全册理论",
+      "quizPriority": false,
+      "summary": "#define 仅做编译前预处理记号替换，缺括号、多余分号与含副作用参数最易出错。"
+    },
+    {
+      "id": "ch_arrays",
+      "order": 8,
+      "title": "数组与字符串",
+      "shortTitle": "数组字符串",
+      "topicName": "数组与字符串",
+      "quizBadge": "全册理论与期末上机",
+      "quizPriority": false,
+      "summary": "一维数组排序与二分查找、二维数组行优先存储与螺旋矩阵、'\\0' 结束符与字符串库函数。"
+    }
+  ],
+  "concepts": [
+    {
+      "id": "u_ptr_ops",
+      "chapterId": "ch_pointers",
+      "title": "*p++ 和 (*p)++ 差在哪里？",
+      "questionTitle": "*p++ 和 (*p)++ 差在哪里？",
+      "tagline": "看清 ++ 作用在指针地址 p 上，还是作用在所指元素 *p 上",
+      "quizTag": "12/23 小测上机",
+      "visualizerId": "pointer_ops",
+      "invariant": "后缀 ++ 优先级高于前缀 * 与前缀 ++；前缀 * 与前缀 ++ 同级且自右向左结合。(*p)++ 先定位左值 a[0] 再对其值自增，指针不动；*p++ 等价于 *(p++)，使用旧地址的值并伴随指针前进一格（移动 sizeof(*p) 字节）。",
+      "pitfalls": [
+        "误把 *p++ 当成 (*p)++：前者移动指针 p，数组元素本身不变；后者指针原地不动，元素值加 1。",
+        "解引用未初始化指针（野指针）、NULL 或尾后指针 a+n 均属未定义行为（未必每次都触发段错误）。",
+        "C99 允许形成尾后一格指针 a+n 用于比较（如 p < a+n），但构造更远的 a+n+1 本身即属未定义行为。"
+      ],
+      "contrastRows": [
+        {
+          "label": "*p++",
+          "code": "int a[] = {10, 20, 30}, *p = a;\nint v = *p++;",
+          "tokenDiff": "后缀 ++ 绑定在 p 上",
+          "result": "v = 10，p 指向 a[1]，a[0] 仍为 10",
+          "why": "等价 *(p++)：产出旧位置 a[0] 的值 10，并伴随 p 移向 a[1] 的副作用。",
+          "standardTag": "C99 标准"
+        },
+        {
+          "label": "(*p)++",
+          "code": "int a[] = {10, 20, 30}, *p = a;\nint v = (*p)++;",
+          "tokenDiff": "括号把 ++ 锁在 *p 上",
+          "result": "v = 10，p 留在 a[0]，a[0] 变为 11",
+          "why": "先解引用拿到 a[0]，产出旧值 10，再让 a[0] 自增为 11。",
+          "standardTag": "C99 标准"
+        },
+        {
+          "label": "*++p",
+          "code": "int a[] = {10, 20, 30}, *p = a;\nint v = *++p;",
+          "tokenDiff": "前缀同级自右向左结合",
+          "result": "v = 20，p 指向 a[1]，数组不变",
+          "why": "等价 *(++p)：先将 p 前移至 a[1]，再解引用取出 20。",
+          "standardTag": "C99 标准"
+        },
+        {
+          "label": "++*p",
+          "code": "int a[] = {10, 20, 30}, *p = a;\nint v = ++*p;",
+          "tokenDiff": "先解引用再前置自增",
+          "result": "v = 11，p 留在 a[0]，a[0] 变为 11",
+          "why": "等价 ++(*p)：先定位 a[0]，立刻自增并产出新值 11。",
+          "standardTag": "C99 标准"
+        }
+      ],
+      "verifiedDemo": {
+        "title": "四连表达式对返回值、指针位置与数组元素的实测结果",
+        "code": "#include <stdio.h>\nint main(void) {\n    int a1[] = {10, 20, 30}, *p1 = a1;\n    int v1 = *p1++;\n    printf(\"*p++   -> v=%d, *p=%d, a[0]=%d\\n\", v1, *p1, a1[0]);\n\n    int a2[] = {10, 20, 30}, *p2 = a2;\n    int v2 = (*p2)++;\n    printf(\"(*p)++ -> v=%d, *p=%d, a[0]=%d\\n\", v2, *p2, a2[0]);\n\n    int a3[] = {10, 20, 30}, *p3 = a3;\n    int v3 = *++p3;\n    printf(\"*++p   -> v=%d, *p=%d, a[0]=%d\\n\", v3, *p3, a3[0]);\n\n    int a4[] = {10, 20, 30}, *p4 = a4;\n    int v4 = ++*p4;\n    printf(\"++*p   -> v=%d, *p=%d, a[0]=%d\\n\", v4, *p4, a4[0]);\n    return 0;\n}",
+        "expectedOutput": "*p++   -> v=10, *p=20, a[0]=10\n(*p)++ -> v=10, *p=11, a[0]=11\n*++p   -> v=20, *p=20, a[0]=10\n++*p   -> v=11, *p=11, a[0]=11",
+        "verifiedStdout": "*p++   -> v=10, *p=20, a[0]=10\n(*p)++ -> v=10, *p=11, a[0]=11\n*++p   -> v=20, *p=20, a[0]=10\n++*p   -> v=11, *p=11, a[0]=11",
+        "verifiedBy": "本地 TinyCC C99 预验证"
+      },
+      "rawQuestionCount": 65,
+      "uniqueQuestionCount": 47,
+      "foldedDuplicateCount": 18,
+      "canonicalQuestionIds": [
+        "q-0372",
+        "q-0455",
+        "q-0458",
+        "q-0459",
+        "q-0460",
+        "q-0461",
+        "q-0462",
+        "q-0463",
+        "q-0464",
+        "q-0466",
+        "q-0468",
+        "q-0470",
+        "q-0541",
+        "q-0545",
+        "q-0549",
+        "q-0550",
+        "q-0551",
+        "q-0555",
+        "q-0556",
+        "q-0601",
+        "q-0602",
+        "q-0603",
+        "q-0608",
+        "q-0395",
+        "q-0473",
+        "q-0474",
+        "q-0475",
+        "q-0479",
+        "q-0481",
+        "q-0483",
+        "q-0485",
+        "q-0488",
+        "q-0493",
+        "q-0495",
+        "q-0496",
+        "q-0500",
+        "q-0501",
+        "q-0502",
+        "q-0746",
+        "q-0747",
+        "q-0504",
+        "q-0425",
+        "q-0505",
+        "q-0509",
+        "q-0582",
+        "q-0513",
+        "q-0588"
+      ],
+      "labQuestionIds": [
+        "q-0513",
+        "q-0588"
+      ],
+      "siblingGroupIds": [
+        "sib_ptr_inc_ops",
+        "sib_ptr_val_vs_ref"
+      ]
+    },
+    {
+      "id": "u_ptr_arr_str",
+      "chapterId": "ch_pointers",
+      "title": "数组指针，还是指针数组？",
+      "questionTitle": "数组指针，还是指针数组？",
+      "tagline": "[] 优先级高于 *：int (*p)[N] 是行指针，int *p[N] 是装指针的数组",
+      "quizTag": "12/23 小测上机",
+      "visualizerId": "array2d_memory",
+      "invariant": "[] 优先级高于 *。int *p[3] 先成数组，存放 3 个 int*；int (*p)[3] 先成指针，指向含 3 个 int 的整行，p+1 跨越一整行（sizeof(int)==4 时为 12 字节）。字符串字面量具有静态存储期，通过 char *p = \"abc\" 修改其内容属未定义行为，而 char s[] = \"abc\" 是可修改的字符数组副本。",
+      "pitfalls": [
+        "数组名本身是数组对象（非可修改左值），不能写 a++ 或 a = b；在多数表达式中它才转换为指向首元素的指针，但在 sizeof(a) 和 &a 中不转换。",
+        "跨不同子数组做指针相减（如 &m[1][2] - &m[0][1]）在严格 C99 下属于未定义行为；只有指向同一数组对象（或同级行指针 &m[1] - &m[0]）才允许相减。",
+        "形参 int a[] 会调整为 int *a，函数内部 sizeof(a) 得到的是指针宽度（64 位 LP64 下为 8，32 位下为 4），而非数组总字节数。"
+      ],
+      "contrastRows": [
+        {
+          "label": "指针数组 int *p[3]",
+          "code": "int a = 1, b = 2, c = 3;\nint *p[3] = {&a, &b, &c};",
+          "tokenDiff": "无括号，[] 先结合",
+          "result": "p 是含 3 个 int* 的数组，*p[1] == 2",
+          "why": "常用于保存多条字符串首地址，如 char *names[] = {\"C\", \"ZJU\"}。",
+          "standardTag": "C99 标准"
+        },
+        {
+          "label": "数组指针 int (*p)[3]",
+          "code": "int m[2][3] = {{1,2,3},{4,5,6}};\nint (*p)[3] = m;",
+          "tokenDiff": "(*p) 括号先结合",
+          "result": "p 指向第 0 行，(*(p+1))[2] == 6",
+          "why": "p+1 步进整行 3*sizeof(int) 字节，专用于二维数组行遍历。",
+          "standardTag": "C99 标准"
+        },
+        {
+          "label": "char s[] 与 char *p",
+          "code": "char s[] = \"abc\"; s[0] = 'X';\nconst char *p = \"abc\"; /* 不可改写 *p */",
+          "tokenDiff": "独立可写数组 vs 指向字面量",
+          "result": "sizeof(s)=4, strlen(s)=3；sizeof(p) 随平台为 4 或 8",
+          "why": "修改字符串字面量是未定义行为；数组 s 拥有独立可修改副本。",
+          "standardTag": "平台相关"
+        }
+      ],
+      "verifiedDemo": {
+        "title": "行指针步长、合法同行/行间指针差与 char[] 大小实测",
+        "code": "#include <stdio.h>\n#include <string.h>\nint main(void) {\n    int m[2][3] = {{1, 2, 3}, {4, 5, 6}};\n    int (*row)[3] = m;\n    printf(\"row[1][2]=%d, *(*(row+1)+2)=%d\\n\", row[1][2], *(*(row + 1) + 2));\n    printf(\"same_row_diff=%d, row_ptr_diff=%d\\n\",\n           (int)(&m[0][2] - &m[0][0]), (int)(&m[1] - &m[0]));\n    char s[] = \"ZJU\";\n    s[0] = 'z';\n    printf(\"s=%s, sizeof(s)=%d, strlen(s)=%d\\n\", s, (int)sizeof(s), (int)strlen(s));\n    return 0;\n}",
+        "expectedOutput": "row[1][2]=6, *(*(row+1)+2)=6\nsame_row_diff=2, row_ptr_diff=1\ns=zJU, sizeof(s)=4, strlen(s)=3",
+        "verifiedStdout": "row[1][2]=6, *(*(row+1)+2)=6\nsame_row_diff=2, row_ptr_diff=1\ns=zJU, sizeof(s)=4, strlen(s)=3",
+        "verifiedBy": "本地 TinyCC C99 预验证"
+      },
+      "rawQuestionCount": 32,
+      "uniqueQuestionCount": 26,
+      "foldedDuplicateCount": 6,
+      "canonicalQuestionIds": [
+        "q-0312",
+        "q-0333",
+        "q-0454",
+        "q-0456",
+        "q-0457",
+        "q-0467",
+        "q-0469",
+        "q-0544",
+        "q-0546",
+        "q-0553",
+        "q-0557",
+        "q-0480",
+        "q-0482",
+        "q-0484",
+        "q-0490",
+        "q-0497",
+        "q-0570",
+        "q-0430",
+        "q-0508",
+        "q-0436",
+        "q-0515",
+        "q-0663",
+        "q-0666",
+        "q-0516",
+        "q-0517",
+        "q-0520"
+      ],
+      "labQuestionIds": [
+        "q-0436",
+        "q-0515",
+        "q-0663",
+        "q-0666",
+        "q-0516",
+        "q-0517",
+        "q-0520"
+      ],
+      "siblingGroupIds": [
+        "sib_ptr_arr_vs_arr_ptr",
+        "sib_ptr_char_assign",
+        "sib_ptr_substr_labs"
+      ]
+    },
+    {
+      "id": "u_ptr_param_mem",
+      "chapterId": "ch_pointers",
+      "title": "函数怎样改动外面的变量？",
+      "questionTitle": "函数怎样改动外面的变量？",
+      "tagline": "传入地址 &x 并通过 *p = ... 写回内存；动态分配必判空并配对 free",
+      "quizTag": "12/23 小测上机",
+      "visualizerId": null,
+      "invariant": "C 函数参数全部按值传递；传入 &x 时形参拿到地址副本，通过解引用 *p = ... 才能改写主调对象，从而一次回传多个结果（如区间 max 与 min）。动态申请内存后必须检查返回值非 NULL，用完配对 free，绝不可返回非 static 局部变量的地址。",
+      "pitfalls": [
+        "swap(int *a, int *b) 中只交换指针副本 a=b 而不解引用 *a=*b，主调实参完全不变。",
+        "多个指针形参可能指向同一变量（别名陷阱，如作业09 6-3 和为100 当 a==b 时先改 *a 会连带改变 *b）。",
+        "calloc 将分配区域的所有位清零（整型可靠为 0），malloc 保留未初始化内容；free 后原指针及其全部别名均失效，不可再解引用或二次 free。"
+      ],
+      "contrastRows": [
+        {
+          "label": "解引用写回（有效）",
+          "code": "void swap(int *a, int *b) {\n  int t = *a; *a = *b; *b = t;\n}",
+          "tokenDiff": "读写 *a 与 *b",
+          "result": "主调变量 x、y 成功互换",
+          "why": "直接修改地址所指的主调对象。",
+          "standardTag": "C99 标准"
+        },
+        {
+          "label": "仅换形参指针（无效）",
+          "code": "void bad_swap(int *a, int *b) {\n  int *t = a; a = b; b = t;\n}",
+          "tokenDiff": "只改局部指针副本 a、b",
+          "result": "主调变量 x、y 毫无变化",
+          "why": "形参指针本身是按值拷贝的局部变量。",
+          "standardTag": "C99 标准"
+        },
+        {
+          "label": "malloc 与 calloc",
+          "code": "int *p = malloc(4 * sizeof *p);\nint *q = calloc(4, sizeof *q);",
+          "tokenDiff": "总字节数 vs 个数与单元素大小",
+          "result": "p 内容未初始化；q 按位清零（int 全 0）",
+          "why": "二者失败均返回 NULL，使用前必须判空，用完配对 free。",
+          "standardTag": "C99 标准"
+        }
+      ],
+      "verifiedDemo": {
+        "title": "指针形参一次回传数组区间最值（含 calloc 判空与 free）",
+        "code": "#include <stdio.h>\n#include <stdlib.h>\nvoid min_max(const int *a, int n, int *pmin, int *pmax) {\n    if (n <= 0 || !a || !pmin || !pmax) return;\n    int mn = a[0], mx = a[0];\n    for (int i = 1; i < n; i++) {\n        if (a[i] < mn) mn = a[i];\n        if (a[i] > mx) mx = a[i];\n    }\n    *pmin = mn;\n    *pmax = mx;\n}\nint main(void) {\n    int *arr = calloc(4, sizeof *arr);\n    if (!arr) return 1;\n    arr[0] = 7; arr[1] = -2; arr[2] = 15; arr[3] = 4;\n    int mn = 0, mx = 0;\n    min_max(arr, 4, &mn, &mx);\n    printf(\"min=%d, max=%d\\n\", mn, mx);\n    free(arr);\n    return 0;\n}",
+        "expectedOutput": "min=-2, max=15",
+        "verifiedStdout": "min=-2, max=15",
+        "verifiedBy": "本地 TinyCC C99 预验证"
+      },
+      "rawQuestionCount": 12,
+      "uniqueQuestionCount": 11,
+      "foldedDuplicateCount": 1,
+      "canonicalQuestionIds": [
+        "q-0465",
+        "q-0542",
+        "q-0547",
+        "q-0548",
+        "q-0742",
+        "q-0503",
+        "q-0511",
+        "q-0518",
+        "q-0584",
+        "q-0585",
+        "q-0586"
+      ],
+      "labQuestionIds": [
+        "q-0511",
+        "q-0518",
+        "q-0584",
+        "q-0585",
+        "q-0586"
+      ],
+      "siblingGroupIds": [
+        "sib_ptr_return_dangling",
+        "sib_ptr_param_labs"
+      ]
+    },
+    {
+      "id": "u_rec_linear",
+      "chapterId": "ch_recursion",
+      "title": "递归什么时候停下来？",
+      "questionTitle": "递归什么时候停下来？",
+      "tagline": "先写基准出口 return，再检查每次调用是否沿递减度量收敛到出口",
+      "quizTag": "12/23 小测上机",
+      "visualizerId": "recursion_stack",
+      "invariant": "正确的递归必须同时具备两条：至少一个不再自调用的基准出口（base case），以及一个单调递减的度量确保有限步抵达出口（如 n-1、n-2 或余数 a%b）。缺出口或方向写反（如 k+1）会导致无限递归并可能耗尽调用栈。",
+      "pitfalls": [
+        "漏写 n==0 或 n==1 边界出口（如 0! = 1、x^0 = 1、sum(0) = 0），或步长 -2 时奇数/偶数出口只写了一个。",
+        "返回类型与整数除法翻车：32 位 int 下 13! 就会溢出，看清接口要求 double 还是 long long。",
+        "忘记在递归分支写 return（只写了 fact(n-1); 而未写 return n * fact(n-1);）。"
+      ],
+      "contrastRows": [
+        {
+          "label": "阶乘递归",
+          "code": "int fact(int n) {\n  if (n <= 1) return 1;\n  return n * fact(n - 1);\n}",
+          "tokenDiff": "n >= 0，按 n-1 收敛",
+          "result": "fact(5) = 120",
+          "why": "回溯顺序 1 → 2 → 6 → 24 → 120。",
+          "standardTag": "C99 标准"
+        },
+        {
+          "label": "线性递归幂 O(n)",
+          "code": "double calc_pow(double x, int n) {\n  if (n == 0) return 1.0;\n  return x * calc_pow(x, n - 1);\n}",
+          "tokenDiff": "n >= 0，乘法基准返回 1.0",
+          "result": "calc_pow(2.0, 5) = 32",
+          "why": "作业11 6-1 原题；乘法幺元为 1.0，加法幺元为 0。",
+          "standardTag": "C99 标准"
+        },
+        {
+          "label": "欧几里得 GCD",
+          "code": "int gcd(int a, int b) {\n  return b == 0 ? a : gcd(b, a % b);\n}",
+          "tokenDiff": "按余数严格变小直至 0",
+          "result": "gcd(48, 18) = 6",
+          "why": "练习09 9-14 与练习10 9-15 双考原题。",
+          "standardTag": "C99 标准"
+        }
+      ],
+      "verifiedDemo": {
+        "title": "线性递归三件套：阶乘、线性幂与辗转相除 GCD",
+        "code": "#include <stdio.h>\nint fact(int n) { return n <= 1 ? 1 : n * fact(n - 1); }\ndouble calc_pow(double x, int n) { return n == 0 ? 1.0 : x * calc_pow(x, n - 1); }\nint gcd(int a, int b) { return b == 0 ? a : gcd(b, a % b); }\nint main(void) {\n    printf(\"5!=%d, 2^5=%.0f, gcd(48,18)=%d\\n\", fact(5), calc_pow(2.0, 5), gcd(48, 18));\n    return 0;\n}",
+        "expectedOutput": "5!=120, 2^5=32, gcd(48,18)=6",
+        "verifiedStdout": "5!=120, 2^5=32, gcd(48,18)=6",
+        "verifiedBy": "本地 TinyCC C99 预验证"
+      },
+      "rawQuestionCount": 28,
+      "uniqueQuestionCount": 28,
+      "foldedDuplicateCount": 0,
+      "canonicalQuestionIds": [
+        "q-0667",
+        "q-0668",
+        "q-0669",
+        "q-0670",
+        "q-0671",
+        "q-0673",
+        "q-0675",
+        "q-0676",
+        "q-0725",
+        "q-0726",
+        "q-0735",
+        "q-0687",
+        "q-0688",
+        "q-0689",
+        "q-0690",
+        "q-0694",
+        "q-0695",
+        "q-0696",
+        "q-0750",
+        "q-0759",
+        "q-0534",
+        "q-0664",
+        "q-0716",
+        "q-0717",
+        "q-0239",
+        "q-0718",
+        "q-0767",
+        "q-0769"
+      ],
+      "labQuestionIds": [
+        "q-0534",
+        "q-0664",
+        "q-0716",
+        "q-0717",
+        "q-0239",
+        "q-0718",
+        "q-0767",
+        "q-0769"
+      ],
+      "siblingGroupIds": [
+        "sib_rec_gcd_variants",
+        "sib_rec_linear_trace"
+      ]
+    },
+    {
+      "id": "u_rec_branch",
+      "chapterId": "ch_recursion",
+      "title": "为什么先递归、后打印会倒过来？",
+      "questionTitle": "为什么先递归、后打印会倒过来？",
+      "tagline": "语句放在递归调用之前随压栈执行，放在之后随弹栈回溯执行",
+      "quizTag": "12/23 小测上机",
+      "visualizerId": "recursion_stack",
+      "invariant": "调用栈是后进先出（LIFO）：dectobin(n) 先递归处理高位 n/2 再打印低位 n%2，因此最高位最晚压栈却最先打印，自然得到正序二进制。对于多分支分段函数（Fibonacci、PTA P(n,x)、Ackermann、汉诺塔），务必核对原题基准项与形参顺序。",
+      "pitfalls": [
+        "dectobin(0) 边界：若写 if (n == 0) return; 会对输入 0 没有任何输出；写 if (n >= 2) dectobin(n/2); printf(\"%d\", n%2); 则 n=0 也正确输出 0。",
+        "PTA 作业11 6-4 题图公式为 ((2n-1)P(n-1,x) - (n-1)P(n-2,x)) / n（注意原图不含标准勒让德多项式中的 *x！），务必看清题图。",
+        "斐波那契有两版基准：作业11 6-3 是 f(0)=0, f(1)=1，作业12 6-1 是 f(0)=f(1)=1；汉诺塔也要核对目标柱是第 2 还是第 3 个形参。"
+      ],
+      "contrastRows": [
+        {
+          "label": "先递归后打印（正序二进制）",
+          "code": "void dectobin(int n) {\n  if (n >= 2) dectobin(n / 2);\n  printf(\"%d\", n % 2);\n}",
+          "tokenDiff": "printf 在递归调用之后",
+          "result": "dectobin(13) -> 1101，dectobin(0) -> 0",
+          "why": "回溯弹栈时从最高位依次打印。",
+          "standardTag": "C99 标准"
+        },
+        {
+          "label": "先打印后递归（低位在前）",
+          "code": "void revbin(int n) {\n  printf(\"%d\", n % 2);\n  if (n >= 2) revbin(n / 2);\n}",
+          "tokenDiff": "printf 在递归调用之前",
+          "result": "revbin(13) -> 1011",
+          "why": "压栈前立即打印最低位，顺序完全相反。",
+          "standardTag": "C99 标准"
+        },
+        {
+          "label": "PTA 分段递推 P(n, x)（作业11 6-4）",
+          "code": "double P(int n, double x) {\n  if (n == 0) return 1.0;\n  if (n == 1) return x;\n  double p1 = P(n - 1, x), p2 = P(n - 2, x);\n  return ((2 * n - 1) * p1 - (n - 1) * p2) / n;\n}",
+          "tokenDiff": "拆分两次调用；严格照抄 PTA 题图（无 *x）",
+          "result": "P(3, 2.0) = 2.83，P(10, 1.7) = 3.05",
+          "why": "拆分独立语句让求值顺序确定，同时避免凭标准勒让德记忆多乘 x。",
+          "standardTag": "PTA 应试"
+        }
+      ],
+      "verifiedDemo": {
+        "title": "实测 dectobin(13)、dectobin(0)、PTA P(n,x) 与 Ackermann",
+        "code": "#include <stdio.h>\nvoid dectobin(int n) {\n    if (n >= 2) dectobin(n / 2);\n    printf(\"%d\", n % 2);\n}\ndouble P(int n, double x) {\n    if (n == 0) return 1.0;\n    if (n == 1) return x;\n    double p1 = P(n - 1, x), p2 = P(n - 2, x);\n    return ((2 * n - 1) * p1 - (n - 1) * p2) / n;\n}\nint Ack(int m, int n) {\n    if (m == 0) return n + 1;\n    if (n == 0) return Ack(m - 1, 1);\n    return Ack(m - 1, Ack(m, n - 1));\n}\nint main(void) {\n    printf(\"bin(13)=\"); dectobin(13);\n    printf(\", bin(0)=\"); dectobin(0);\n    printf(\", P(3,2)=%.2f, P(10,1.7)=%.2f, Ack(2,3)=%d\\n\", P(3, 2.0), P(10, 1.7), Ack(2, 3));\n    return 0;\n}",
+        "expectedOutput": "bin(13)=1101, bin(0)=0, P(3,2)=2.83, P(10,1.7)=3.05, Ack(2,3)=9",
+        "verifiedStdout": "bin(13)=1101, bin(0)=0, P(3,2)=2.83, P(10,1.7)=3.05, Ack(2,3)=9",
+        "verifiedBy": "本地 TinyCC C99 预验证"
+      },
+      "rawQuestionCount": 12,
+      "uniqueQuestionCount": 12,
+      "foldedDuplicateCount": 0,
+      "canonicalQuestionIds": [
+        "q-0691",
+        "q-0692",
+        "q-0744",
+        "q-0745",
+        "q-0665",
+        "q-0719",
+        "q-0720",
+        "q-0721",
+        "q-0722",
+        "q-0723",
+        "q-0766",
+        "q-0768"
+      ],
+      "labQuestionIds": [
+        "q-0665",
+        "q-0719",
+        "q-0720",
+        "q-0721",
+        "q-0722",
+        "q-0723",
+        "q-0766",
+        "q-0768"
+      ],
+      "siblingGroupIds": [
+        "sib_rec_print_order",
+        "sib_rec_fibonacci_base",
+        "sib_rec_hanoi_theory_lab"
+      ]
+    },
+    {
+      "id": "u_struct_access",
+      "chapterId": "ch_structs",
+      "title": "什么时候用 .，什么时候用 ->？",
+      "questionTitle": "什么时候用 .，什么时候用 ->？",
+      "tagline": "结构体变量用点 .，结构体指针用箭头 ->；混合读行先清空残留换行",
+      "quizTag": "12/23 小测上机",
+      "visualizerId": "struct_layout",
+      "invariant": "若 s 是结构体变量、p = &s 是结构体指针，则 s.score、(*p).score、p->score 访问同一成员。由于 .、-> 与后缀 ++ 同级且高于前缀 * 和 ++，(*p).score 不可省略括号；p->x++ 改成员值，(++p)->x 先移动结构体指针。",
+      "pitfalls": [
+        "先 scanf(\"%d\", &n) 再读整行书名/姓名时，不要用已废弃的 gets()，也不要依赖 scanf(\"%d\\n\")（会吞掉下一行前导空格）；稳妥写法是 while ((ch = getchar()) != '\\n' && ch != EOF) {} 后再用 fgets + strcspn 去掉 '\\n'。",
+        "结构体 scanf 取地址高频坑：整型成员漏 &（p->age）、字符数组成员多加 &（&stu.name）、把 & 写到箭头后面（p->&age）。",
+        "同类型结构体可直接整体赋值 s1 = s2（成员浅拷贝，若含指针成员仅复制地址不深拷贝），但不可直接用 s1 == s2 比较，且定义末尾必须带分号 };。"
+      ],
+      "contrastRows": [
+        {
+          "label": "三种等价访问（用 && 校验）",
+          "code": "struct Stu s = {\"Li\", 92}, *p = &s;\ns.score == (*p).score && (*p).score == p->score",
+          "tokenDiff": ". 给变量，-> 给指针，(*p) 必加括号",
+          "result": "三个表达式值均为 92（逻辑连等为真 1）",
+          "why": "切勿写成 s.score == (*p).score == p->score（左结合会算出 (1==92)==0）。",
+          "standardTag": "C99 标准"
+        },
+        {
+          "label": "p->x++ 与 (++p)->x",
+          "code": "Pt a[2] = {{1, 2}, {5, 6}}, *p = a;\nint u = p->x++;   // u=1, a[0].x=2\nint v = (++p)->x; // p移至a[1], v=5",
+          "tokenDiff": "后缀 ++ 绑成员 vs 前缀 ++ 绑指针",
+          "result": "u = 1，a[0].x = 2，v = 5",
+          "why": "-> 与后缀 ++ 同级自左向右，括号才让 ++ 先作用在 p 上。",
+          "standardTag": "C99 标准"
+        },
+        {
+          "label": "安全清空换行再读整行",
+          "code": "int n, ch;\nscanf(\"%d\", &n);\nwhile ((ch = getchar()) != '\\n' && ch != EOF) {}\nfgets(book.name, sizeof book.name, stdin);\nbook.name[strcspn(book.name, \"\\r\\n\")] = '\\0';",
+          "tokenDiff": "清空本行残留再 fgets",
+          "result": "不吞下首行空串，不依赖废弃 gets()",
+          "why": "作业10 7-1 查找书籍等带空格结构体输入通用稳妥模板。",
+          "standardTag": "C99 标准"
+        }
+      ],
+      "verifiedDemo": {
+        "title": "实测结构体三种访问、p->x++ / (++p)->x 与整体交换",
+        "code": "#include <stdio.h>\ntypedef struct { int x, y; } Pt;\nint main(void) {\n    Pt a[2] = {{1, 2}, {5, 6}}, *p = a;\n    int eq = (a[0].x == (*p).x && (*p).x == p->x);\n    int u = p->x++;\n    int v = (++p)->x;\n    Pt tmp = a[0]; a[0] = a[1]; a[1] = tmp;\n    printf(\"eq=%d, u=%d, old_a0x_now_a1x=%d, v=%d, a0=(%d,%d)\\n\",\n           eq, u, a[1].x, v, a[0].x, a[0].y);\n    return 0;\n}",
+        "expectedOutput": "eq=1, u=1, old_a0x_now_a1x=2, v=5, a0=(5,6)",
+        "verifiedStdout": "eq=1, u=1, old_a0x_now_a1x=2, v=5, a0=(5,6)",
+        "verifiedBy": "本地 TinyCC C99 预验证"
+      },
+      "rawQuestionCount": 52,
+      "uniqueQuestionCount": 42,
+      "foldedDuplicateCount": 10,
+      "canonicalQuestionIds": [
+        "q-0540",
+        "q-0590",
+        "q-0591",
+        "q-0592",
+        "q-0605",
+        "q-0606",
+        "q-0609",
+        "q-0489",
+        "q-0610",
+        "q-0611",
+        "q-0612",
+        "q-0613",
+        "q-0614",
+        "q-0617",
+        "q-0618",
+        "q-0619",
+        "q-0620",
+        "q-0621",
+        "q-0622",
+        "q-0623",
+        "q-0624",
+        "q-0626",
+        "q-0628",
+        "q-0629",
+        "q-0630",
+        "q-0631",
+        "q-0632",
+        "q-0634",
+        "q-0635",
+        "q-0637",
+        "q-0638",
+        "q-0639",
+        "q-0640",
+        "q-0641",
+        "q-0129",
+        "q-0643",
+        "q-0644",
+        "q-0645",
+        "q-0646",
+        "q-0647",
+        "q-0648",
+        "q-0649"
+      ],
+      "labQuestionIds": [
+        "q-0129",
+        "q-0643",
+        "q-0644",
+        "q-0645",
+        "q-0646",
+        "q-0647",
+        "q-0648",
+        "q-0649"
+      ],
+      "siblingGroupIds": [
+        "sib_struct_ptr_inc",
+        "sib_struct_scanf_addr",
+        "sib_struct_decl_syntax",
+        "sib_struct_array_labs"
+      ]
+    },
+    {
+      "id": "u_union_enum_align",
+      "chapterId": "ch_structs",
+      "title": "结构体到底占多少字节？",
+      "questionTitle": "结构体到底占多少字节？",
+      "tagline": "struct 成员各占独立空间并按 ABI 补齐对齐；union 成员从同一偏移共享内存",
+      "quizTag": "全册理论",
+      "visualizerId": "struct_layout",
+      "invariant": "结构体成员按声明顺序存放且首成员前无填充，编译器会依目标平台 ABI 在成员间及结构体尾部插入未初始化对齐填充（padding）；因此相同成员换个顺序，sizeof 可能从 24 降到 16。共用体 union 所有成员从偏移 0 起共享内存，大小至少容纳最大成员并满足对齐。",
+      "pitfalls": [
+        "具体 sizeof 数值取决于目标 ABI（如 x86-64 下 int=4/对齐4, double=8/对齐8），不可脱离平台硬背绝对字节数，但同平台下用 sizeof 与 offsetof 始终准确。",
+        "union 空间不是成员之和，而是至少容纳最大成员；写入一个成员后读取其他成员涉及对象表示重解释，常规只读取最近写入的成员。",
+        "enum 枚举常量是编译期整型常量，默认从 0 起递增，指定某项后其后项顺延 +1，不能在运行时给枚举常量赋值。"
+      ],
+      "contrastRows": [
+        {
+          "label": "struct 顺序影响对齐填充",
+          "code": "struct A { char c; double d; int i; };\nstruct B { double d; int i; char c; };",
+          "tokenDiff": "完全相同成员，不同声明顺序",
+          "result": "示例 x86-64 ABI：sizeof(A)=24，sizeof(B)=16",
+          "why": "A 在 c 后补 7B、尾补 4B；B 仅在尾补 3B。",
+          "standardTag": "平台相关"
+        },
+        {
+          "label": "union 共享同一首地址",
+          "code": "union U { char c; int i; double d; };",
+          "tokenDiff": "所有成员偏移均为 0",
+          "result": "示例 x86-64 ABI：sizeof(U)=8（非 1+4+8）",
+          "why": "成员共享内存，大小至少为最大成员并满足最大对齐。",
+          "standardTag": "平台相关"
+        },
+        {
+          "label": "enum 递增规则",
+          "code": "enum Color { RED, GREEN = 5, BLUE };",
+          "tokenDiff": "默认从 0 起，指定后顺延",
+          "result": "RED=0, GREEN=5, BLUE=6",
+          "why": "可直接用于整型表达式与 switch case。",
+          "standardTag": "C99 标准"
+        }
+      ],
+      "verifiedDemo": {
+        "title": "实测当前编译器 ABI 下 struct A/B、union U 与 enum 值",
+        "code": "#include <stdio.h>\nstruct S { char c; int i; };\nstruct A { char c; double d; int i; };\nstruct B { double d; int i; char c; };\nunion U { char c; int i; double d; };\nenum Color { RED, GREEN = 5, BLUE };\nint main(void) {\n    printf(\"S=%d, A=%d, B=%d, U=%d, enum=(%d,%d,%d)\\n\",\n           (int)sizeof(struct S), (int)sizeof(struct A),\n           (int)sizeof(struct B), (int)sizeof(union U), RED, GREEN, BLUE);\n    return 0;\n}",
+        "expectedOutput": "S=8, A=24, B=16, U=8, enum=(0,5,6)",
+        "verifiedStdout": "S=8, A=24, B=16, U=8, enum=(0,5,6)",
+        "verifiedBy": "本地 TinyCC C99 预验证"
+      },
+      "rawQuestionCount": 5,
+      "uniqueQuestionCount": 5,
+      "foldedDuplicateCount": 0,
+      "canonicalQuestionIds": [
+        "q-0597",
+        "q-0604",
+        "q-0625",
+        "q-0627",
+        "q-0642"
+      ],
+      "labQuestionIds": [],
+      "siblingGroupIds": [
+        "sib_struct_mem_vs_union"
+      ]
+    },
+    {
+      "id": "u_linked_list",
+      "chapterId": "ch_structs",
+      "title": "插入一个节点，先改哪根指针？",
+      "questionTitle": "插入一个节点，先改哪根指针？",
+      "tagline": "考纲微课（本学期 PTA 原题集无链表原题）：插入先连后继再改前驱，删除先跨过再 free",
+      "quizTag": "微课与交互实验",
+      "visualizerId": "linked_list_ops",
+      "invariant": "单链表节点不要求连续存放，只能通过 next 指针依次访问。在 p 之后插入 s 时，必须先执行 s->next = p->next 保住后半条链，再执行 p->next = s；顺序写反会立刻丢失原后继并让 s 指向自己形成死循环。删除后继 q 前须确认 p != NULL && p->next != NULL，先摘链再 free(q)。",
+      "pitfalls": [
+        "本学期 22 套 PTA 题库经核查不含单链表原题；本单元提供交互改线实验与编译示例，供期末理论概念防坑。",
+        "释放整条链表时不可在 free(p) 后再读 p->next（释放后使用 UAF），必须先用 Node *nxt = p->next 暂存。",
+        "尾插法别忘了把新节点 s->next = NULL，且空链表首次插入需同时更新 head 与 tail。"
+      ],
+      "contrastRows": [
+        {
+          "label": "后插节点（正确顺序）",
+          "code": "s->next = p->next;\np->next = s;",
+          "tokenDiff": "先连后继，再改前驱",
+          "result": "p → s → 原后继，链不断、无泄漏",
+          "why": "改写 p->next 前原后继地址已安全转交给 s->next。",
+          "standardTag": "C99 标准"
+        },
+        {
+          "label": "反序插入（自环事故）",
+          "code": "p->next = s;\ns->next = p->next; /* 指向自己! */",
+          "tokenDiff": "先覆写 p->next",
+          "result": "原后继断链泄漏，且 s->next == s 死循环",
+          "why": "在上方交互实验切到「反序插入」可亲眼看到自环发生。",
+          "standardTag": "C99 标准"
+        },
+        {
+          "label": "删除后继并释放",
+          "code": "if (p && p->next) {\n  Node *q = p->next;\n  p->next = q->next;\n  free(q); q = NULL;\n}",
+          "tokenDiff": "判空 → 暂存 q → 跨过 → free",
+          "result": "节点摘除且无悬空指针",
+          "why": "free 后节点生命周期结束，禁止再通过任何别名读取字段。",
+          "standardTag": "C99 标准"
+        }
+      ],
+      "verifiedDemo": {
+        "title": "实测单链表插入、删除与安全整表释放（含 malloc 判空）",
+        "code": "#include <stdio.h>\n#include <stdlib.h>\ntypedef struct Node { int val; struct Node *next; } Node;\nNode *mk(int v) {\n    Node *p = malloc(sizeof *p);\n    if (!p) exit(1);\n    p->val = v; p->next = NULL;\n    return p;\n}\nint main(void) {\n    Node *h = mk(10), *n2 = mk(30);\n    h->next = n2;\n    Node *s = mk(20);\n    s->next = h->next; h->next = s;\n    Node *q = h->next; h->next = q->next; free(q); q = NULL;\n    for (Node *p = h; p != NULL; p = p->next) {\n        printf(\"%d%s\", p->val, p->next ? \" \" : \"\\n\");\n    }\n    while (h) { Node *nxt = h->next; free(h); h = nxt; }\n    return 0;\n}",
+        "expectedOutput": "10 30",
+        "verifiedStdout": "10 30",
+        "verifiedBy": "本地 TinyCC C99 预验证"
+      },
+      "rawQuestionCount": 0,
+      "uniqueQuestionCount": 0,
+      "foldedDuplicateCount": 0,
+      "canonicalQuestionIds": [],
+      "labQuestionIds": [],
+      "siblingGroupIds": []
+    },
+    {
+      "id": "u_ident_const",
+      "chapterId": "ch_basics",
+      "title": "哪些写法是合法的常量与标识符？",
+      "questionTitle": "哪些写法是合法的常量与标识符？",
+      "tagline": "C99 有 37 个关键字；'a' 是 int 类型而非 char；0 开头八进制禁现 8 或 9",
+      "quizTag": "全册理论",
+      "visualizerId": null,
+      "invariant": "C 标识符区分大小写，只能由字母、数字和下划线组成且首字符不能是数字，不可与 C99 的 37 个关键字同名（注意 C99 含 _Bool、_Complex、_Imaginary，并非全是小写；且文件作用域以下划线开头的名称通常保留给实现）。在 C 语言中，字符常量 'a' 的类型是 int，因此 sizeof('a') == sizeof(int)，而 \"a\" 是含 '\\0' 的 2 字节数组。",
+      "pitfalls": [
+        "029 是非法八进制常量（前导 0 表示八进制，仅允许 0–7），作业01 与作业05 反复考查。",
+        "在 C 语言中 sizeof('a') 是 sizeof(int)（通常为 4），sizeof((char)'a') 是 1，sizeof(\"a\") 是 2，strlen(\"a\") 是 1。",
+        "转义字符 '\\66' 按八进制解析为 6×8+6 = 54（字符 '6'），不是十进制 66（'B'）。"
+      ],
+      "contrastRows": [
+        {
+          "label": "合法与非法标识符",
+          "code": "合法: sum_2, Int, count1\n非法: 2a(数字头), a-b(含减号), int(关键字)",
+          "tokenDiff": "区分大小写，避开关键字与保留下划线前缀",
+          "result": "Int 合法，int 非法；1_ 非法",
+          "why": "C99 共 37 个关键字（C90 为 32 个）。",
+          "standardTag": "C99 标准"
+        },
+        {
+          "label": "八/十六进制与转义",
+          "code": "017   // 八进制 = 15\n0x1f  // 十六进制 = 31\n029   // 非法八进制!\n'\\66' // 八进制 54 = '6'",
+          "tokenDiff": "0 开头禁含 8/9",
+          "result": "017=15, 0x1f=31, '\\66'=54",
+          "why": "八进制数字只允许 0..7。",
+          "standardTag": "C99 标准"
+        },
+        {
+          "label": "sizeof('a') 与 sizeof(\"a\")",
+          "code": "sizeof('a')       // sizeof(int), 常为 4\nsizeof((char)'a') // 1\nsizeof(\"a\")       // 2 ('a' + '\\0')\nstrlen(\"a\")       // 1",
+          "tokenDiff": "C 字符常量类型是 int",
+          "result": "4, 1, 2, 1（LP64/ILP32 下 int=4）",
+          "why": "这是 C 与 C++ 最经典差异之一（C++ 中 sizeof('a')==1）。",
+          "standardTag": "C99 标准"
+        }
+      ],
+      "verifiedDemo": {
+        "title": "实测八/十六进制、转义字符与 sizeof('a') vs sizeof(\"a\")",
+        "code": "#include <stdio.h>\n#include <string.h>\nint main(void) {\n    printf(\"017=%d, 0x1f=%d, esc66=%d\\n\", 017, 0x1f, '\\66');\n    printf(\"sizeof('a')=%d, sizeof(char)=%d, sizeof(\\\"a\\\")=%d, strlen(\\\"a\\\")=%d\\n\",\n           (int)sizeof('a'), (int)sizeof((char)'a'), (int)sizeof(\"a\"), (int)strlen(\"a\"));\n    return 0;\n}",
+        "expectedOutput": "017=15, 0x1f=31, esc66=54\nsizeof('a')=4, sizeof(char)=1, sizeof(\"a\")=2, strlen(\"a\")=1",
+        "verifiedStdout": "017=15, 0x1f=31, esc66=54\nsizeof('a')=4, sizeof(char)=1, sizeof(\"a\")=2, strlen(\"a\")=1",
+        "verifiedBy": "本地 TinyCC C99 预验证"
+      },
+      "rawQuestionCount": 21,
+      "uniqueQuestionCount": 15,
+      "foldedDuplicateCount": 6,
+      "canonicalQuestionIds": [
+        "q-0015",
+        "q-0016",
+        "q-0202",
+        "q-0247",
+        "q-0250",
+        "q-0271",
+        "q-0273",
+        "q-0275",
+        "q-0386",
+        "q-0055",
+        "q-0069",
+        "q-0276",
+        "q-0287",
+        "q-0291",
+        "q-0086"
+      ],
+      "labQuestionIds": [],
+      "siblingGroupIds": [
+        "sib_ident_octal_char_const"
+      ]
+    },
+    {
+      "id": "u_prec_div_assign",
+      "chapterId": "ch_basics",
+      "title": "整数相除丢掉了什么？优先级怎么排？",
+      "questionTitle": "整数相除丢掉了什么？优先级怎么排？",
+      "tagline": "双整数相除向零截断；% 仅限整型；逗号运算符优先级全场最低",
+      "quizTag": "全册理论",
+      "visualizerId": null,
+      "invariant": "两个整数相除（如 10/4 或 1/k）按整型向零截断（10/4 得 2，-7/2 得 -3），与左值是不是 double 无关；至少一侧写成浮点（10.0/4）才得浮点商。取余 % 两侧必须是整型（除零与商不可表示如 INT_MIN/-1 属未定义行为）。赋值右侧结合、左侧必须是可修改左值；逗号运算符优先级最低。",
+      "pitfalls": [
+        "PTA 经典题 a=3; a+=a-=a*a：PTA 按右结合习惯推演选 -12（3-9=-6 再 -6+(-6)=-12），但严格按 C99 §6.5 ¶2，相邻序列点间两次修改同一对象 a 属于未定义行为，实际写代码必须拆成两行！",
+        "double x; x % 2 编译报错：% 不能用于浮点类型。",
+        "c = a = 3, a + 5 因赋值高于逗号，解析为 (c = (a = 3)), (a + 5)，c 只得到 3 而非 8。"
+      ],
+      "contrastRows": [
+        {
+          "label": "10/4 与 10.0/4",
+          "code": "double x = 10 / 4;   // 2.0\ndouble y = 10.0 / 4; // 2.5",
+          "tokenDiff": "右侧操作数决定除法类型",
+          "result": "x = 2.0，y = 2.5",
+          "why": "整数除法在赋值给 double 之前就已经截断小数。",
+          "standardTag": "C99 标准"
+        },
+        {
+          "label": "a+=a-=a*a（PTA 题库 vs C99）",
+          "code": "// PTA 应试推演：a=3 -> a-=9(-6) -> a+=(-6) -> -12\n// 合法等价拆写：\nint a = 3; a -= a * a; a += a;",
+          "tokenDiff": "单语句未定义行为 vs 拆行合法",
+          "result": "PTA 题库选 -12；C99 标准判 UB 必须拆行",
+          "why": "右结合只决定语法分组，不保证同一序列点内的修改顺序。",
+          "standardTag": "未定义行为"
+        },
+        {
+          "label": "逗号低于赋值",
+          "code": "int p, b, c;\nb = (p = 3, p + 5);\nc = p = 3, p + 5;",
+          "tokenDiff": "括号包裹逗号 vs 裸逗号",
+          "result": "b = 8，c = 3",
+          "why": "逗号运算符优先级低于所有赋值运算符。",
+          "standardTag": "C99 标准"
+        }
+      ],
+      "verifiedDemo": {
+        "title": "实测整除截断、合法拆行复合赋值与逗号优先级",
+        "code": "#include <stdio.h>\nint main(void) {\n    double x = 10 / 4, y = 10.0 / 4;\n    int a = 3; a -= a * a; a += a;\n    int p, b, c;\n    b = (p = 3, p + 5);\n    c = p = 3, p + 5;\n    printf(\"x=%.1f, y=%.1f, neg=%d, a=%d, b=%d, c=%d\\n\", x, y, -7 / 2, a, b, c);\n    return 0;\n}",
+        "expectedOutput": "x=2.0, y=2.5, neg=-3, a=-12, b=8, c=3",
+        "verifiedStdout": "x=2.0, y=2.5, neg=-3, a=-12, b=8, c=3",
+        "verifiedBy": "本地 TinyCC C99 预验证"
+      },
+      "rawQuestionCount": 16,
+      "uniqueQuestionCount": 11,
+      "foldedDuplicateCount": 5,
+      "canonicalQuestionIds": [
+        "q-0017",
+        "q-0255",
+        "q-0256",
+        "q-0268",
+        "q-0269",
+        "q-0047",
+        "q-0050",
+        "q-0060",
+        "q-0282",
+        "q-0286",
+        "q-0087"
+      ],
+      "labQuestionIds": [],
+      "siblingGroupIds": [
+        "sib_int_div_vs_float"
+      ]
+    },
+    {
+      "id": "u_logic_rel",
+      "chapterId": "ch_basics",
+      "title": "哪些条件根本没有执行？",
+      "questionTitle": "哪些条件根本没有执行？",
+      "tagline": "5>3>1 恒为 0；&& 语法优先级高于 ||，但运行时按自左向右短路",
+      "quizTag": "全册理论",
+      "visualizerId": null,
+      "invariant": "C 语言关系运算左结合且结果仅为 0 或 1，故 5>3>1 按 (5>3)>1 算成 1>1 得 0，连不等式必须用 && 拆分。逻辑运算符分清两件事：语法分组上 && 高于 ||（1 || 0 && 0 分组为 1 || (0 && 0)），运行顺序上自左向右短路——a && b 遇 a==0 不求 b，a || b 遇 a!=0 不求 b。",
+      "pitfalls": [
+        "把语法优先级误当作运行先后：1 || 0 && 0 先分组为 1 || (0 && 0)，运行时先求左侧 1 为真，右侧 (0 && 0) 整块被短路根本不求值！",
+        "a=0; b=5; if (a && ++b) 执行后 b 仍为 5（短路跳过了 ++b），但若误写成按位与 a & ++b 则两侧都会求值。",
+        "!x 严格等价于 x == 0，不等价于 x != 1（因为 x=2 时 !x 为 0 而 x!=1 为 1）。"
+      ],
+      "contrastRows": [
+        {
+          "label": "关系连写 5>3>1",
+          "code": "int r1 = (5 > 3 > 1);\nint r2 = (5 > 3 && 3 > 1);",
+          "tokenDiff": "左结合变 1>1 vs 用 && 连接",
+          "result": "r1 = 0，r2 = 1",
+          "why": "注意 8>6>0 会变成 1>0 得 1，必须一步步代值。",
+          "standardTag": "C99 标准"
+        },
+        {
+          "label": "逻辑短路 vs 按位与",
+          "code": "int a = 0, b = 5, c = 5;\nint t1 = (a && ++b); // ++b 不执行\nint t2 = (a &  ++c); // ++c 会执行",
+          "tokenDiff": "&& 短路 vs & 两侧都算",
+          "result": "t1=0, b=5；t2=0, c=6",
+          "why": "&& 和 || 形成序列点并支持短路，& 和 | 不短路。",
+          "standardTag": "C99 标准"
+        },
+        {
+          "label": "分组优先级与短路次序",
+          "code": "int x = 0;\nint v = 1 || (0 && ++x);",
+          "tokenDiff": "分组为 1 || (0 && ++x)，先算左操作数 1",
+          "result": "v = 1，x 仍为 0",
+          "why": "左侧 1 已确定 || 为真，右侧整个 && 子表达式跳过。",
+          "standardTag": "C99 标准"
+        }
+      ],
+      "verifiedDemo": {
+        "title": "实测关系连写、&& 短路与 & 非短路对比",
+        "code": "#include <stdio.h>\nint main(void) {\n    int a = 0, b = 5, c = 5, x = 0;\n    int r1 = (5 > 3 > 1), r2 = (8 > 6 > 0);\n    int t1 = (a && ++b), t2 = (a & ++c);\n    int v = (1 || (0 && ++x));\n    printf(\"r1=%d, r2=%d, b=%d, c=%d, v=%d, x=%d\\n\", r1, r2, b, c, v, x);\n    return 0;\n}",
+        "expectedOutput": "r1=0, r2=1, b=5, c=6, v=1, x=0",
+        "verifiedStdout": "r1=0, r2=1, b=5, c=6, v=1, x=0",
+        "verifiedBy": "本地 TinyCC C99 预验证"
+      },
+      "rawQuestionCount": 24,
+      "uniqueQuestionCount": 16,
+      "foldedDuplicateCount": 8,
+      "canonicalQuestionIds": [
+        "q-0249",
+        "q-0263",
+        "q-0054",
+        "q-0056",
+        "q-0059",
+        "q-0063",
+        "q-0065",
+        "q-0075",
+        "q-0079",
+        "q-0281",
+        "q-0295",
+        "q-0296",
+        "q-0297",
+        "q-0298",
+        "q-0299",
+        "q-0300"
+      ],
+      "labQuestionIds": [
+        "q-0296",
+        "q-0297",
+        "q-0298",
+        "q-0299",
+        "q-0300"
+      ],
+      "siblingGroupIds": [
+        "sib_rel_chain_trap",
+        "sib_logic_not_equiv"
+      ]
+    },
+    {
+      "id": "u_types_io",
+      "chapterId": "ch_basics",
+      "title": "printf 到底会输出几个字符？溢出怎么回绕？",
+      "questionTitle": "printf 到底会输出几个字符？溢出怎么回绕？",
+      "tagline": "unsigned char 先提升为 int 再运算，截断回 8 位才回绕；%5.3f 含小数点超宽不截断",
+      "quizTag": "全册理论",
+      "visualizerId": null,
+      "invariant": "在常见 ASCII 字符集中，大小写字母与数字各自连续排列（'A'=65, 'a'=97, '0'=48）。8 位无符号 char 范围 0..255：表达式 x + 1 会先整数提升为 int(256)，仅在转换或写回 unsigned char（如 u++ 或 (unsigned char)(x+1)）时模 256 回绕为 0。printf(\"%5.3f\") 中 5 是最小总宽度（含小数点，不足左补空格，超宽完整输出），scanf 读 double 必须用 %lf。",
+      "pitfalls": [
+        "作业12 5-2 必考空：unsigned char x = 255; (unsigned char)(x + 1) 为 0 < 255；注意裸写 x + 1 因整数提升等于 256（> 255）！",
+        "作业12 5-2 必考空：'e' - 'a' + 'B' = 4 + 'B' = 'F'（基准是 'B' 不是 'A'）。",
+        "scanf(\"%d,%d\", &a, &b) 格式串中所有非空白字符（如逗号、X=）输入时必须原样敲出；读 double 错写 %f 会导致读取异常。"
+      ],
+      "contrastRows": [
+        {
+          "label": "整数提升 vs 转换回绕",
+          "code": "unsigned char u = 255;\nint wide = u + 1;                   // 256\nunsigned char wrap = (unsigned char)(u + 1); // 0",
+          "tokenDiff": "u+1 先提升为 int(256)",
+          "result": "wide = 256，wrap = 0",
+          "why": "C99 整型提升使 u+1 在 int 中求值，写回/强转 8 位无符号才回绕为 0。",
+          "standardTag": "C99 标准"
+        },
+        {
+          "label": "ASCII 字母偏移",
+          "code": "char c1 = 'e' - 'a' + 'A'; // 'E'\nchar c2 = 'e' - 'a' + 'B'; // 'F'",
+          "tokenDiff": "ASCII 字符集下连续编码",
+          "result": "c1 = 'E'，c2 = 'F'",
+          "why": "12/15 课堂专讲：'e'-'a'=4，从 'B' 往后推 4 位是 'F'。",
+          "standardTag": "PTA 应试"
+        },
+        {
+          "label": "%5.3f 最小宽度与超宽",
+          "code": "printf(\"[%5.3f]\\n\", 1.0);\nprintf(\"[%5.3f]\\n\", 123.4);",
+          "tokenDiff": "5 含小数点，超宽不截断",
+          "result": "[1.000] 与 [123.400]",
+          "why": "小数位固定补 0 至 3 位，总宽不足 5 时左补空格，超宽完整输出。",
+          "standardTag": "C99 标准"
+        }
+      ],
+      "verifiedDemo": {
+        "title": "实测无符号提升与回绕、ASCII 平移与 %5.3f 宽度",
+        "code": "#include <stdio.h>\nint main(void) {\n    unsigned char u = 255;\n    int wide = u + 1;\n    u = (unsigned char)(u + 1);\n    char ch = 'e' - 'a' + 'B';\n    printf(\"wide=%d, wrap=%u, ch=%c, f1=[%5.3f], f2=[%5.3f]\\n\",\n           wide, (unsigned)u, ch, 1.0, 123.4);\n    return 0;\n}",
+        "expectedOutput": "wide=256, wrap=0, ch=F, f1=[1.000], f2=[123.400]",
+        "verifiedStdout": "wide=256, wrap=0, ch=F, f1=[1.000], f2=[123.400]",
+        "verifiedBy": "本地 TinyCC C99 预验证"
+      },
+      "rawQuestionCount": 101,
+      "uniqueQuestionCount": 90,
+      "foldedDuplicateCount": 11,
+      "canonicalQuestionIds": [
+        "q-0011",
+        "q-0012",
+        "q-0013",
+        "q-0014",
+        "q-0018",
+        "q-0021",
+        "q-0023",
+        "q-0030",
+        "q-0031",
+        "q-0032",
+        "q-0189",
+        "q-0190",
+        "q-0192",
+        "q-0197",
+        "q-0201",
+        "q-0203",
+        "q-0204",
+        "q-0246",
+        "q-0248",
+        "q-0251",
+        "q-0252",
+        "q-0253",
+        "q-0257",
+        "q-0260",
+        "q-0261",
+        "q-0262",
+        "q-0264",
+        "q-0265",
+        "q-0266",
+        "q-0272",
+        "q-0274",
+        "q-0327",
+        "q-0334",
+        "q-0453",
+        "q-0552",
+        "q-0595",
+        "q-0596",
+        "q-0598",
+        "q-0607",
+        "q-0672",
+        "q-0681",
+        "q-0727",
+        "q-0743",
+        "q-0048",
+        "q-0051",
+        "q-0062",
+        "q-0066",
+        "q-0067",
+        "q-0068",
+        "q-0070",
+        "q-0071",
+        "q-0072",
+        "q-0073",
+        "q-0208",
+        "q-0214",
+        "q-0219",
+        "q-0220",
+        "q-0278",
+        "q-0279",
+        "q-0289",
+        "q-0294",
+        "q-0336",
+        "q-0345",
+        "q-0476",
+        "q-0478",
+        "q-0492",
+        "q-0499",
+        "q-0574",
+        "q-0763",
+        "q-0227",
+        "q-0507",
+        "q-0510",
+        "q-0301",
+        "q-0302",
+        "q-0237",
+        "q-0240",
+        "q-0094",
+        "q-0095",
+        "q-0096",
+        "q-0097",
+        "q-0098",
+        "q-0099",
+        "q-0131",
+        "q-0304",
+        "q-0306",
+        "q-0307",
+        "q-0358",
+        "q-0362",
+        "q-0364",
+        "q-0450"
+      ],
+      "labQuestionIds": [
+        "q-0301",
+        "q-0302",
+        "q-0237",
+        "q-0240",
+        "q-0094",
+        "q-0095",
+        "q-0096",
+        "q-0097",
+        "q-0098",
+        "q-0099",
+        "q-0131",
+        "q-0304",
+        "q-0306",
+        "q-0307",
+        "q-0358",
+        "q-0362",
+        "q-0364",
+        "q-0450"
+      ],
+      "siblingGroupIds": [
+        "sib_scanf_format_trap"
+      ]
+    },
+    {
+      "id": "u_if_ternary",
+      "chapterId": "ch_control",
+      "title": "if (k = 0) 为什么不成立？else 配给谁？",
+      "questionTitle": "if (k = 0) 为什么不成立？else 配给谁？",
+      "tagline": "赋值表达式返回被赋的值；else 永远无视缩进配对上方最近未匹配的 if",
+      "quizTag": "全册理论",
+      "visualizerId": null,
+      "invariant": "C 语言不靠缩进划分代码块：else 始终与同层上方最近、尚未配对的 if 结合。条件中的 if (k = 0) 是赋值而非比较——先将 0 写入 k，整个表达式的值为 0（假），直接落入 else！条件运算符 cond ? e1 : e2 只求值被选中的那个分支。",
+      "pitfalls": [
+        "if (k = 0) 恒走 else，if (k = 5) 恒走 if——理论闭卷极易一眼看成 ==（12/15 课堂重点强调）。",
+        "if (a) if (b) x=1; else x=2; 中 else 属于内层 if(b)，当 a==0 时什么都不做。",
+        "if (x++ > 5) 判假时用的旧值 5，但进入 else 时 x 已经变成 6！"
+      ],
+      "contrastRows": [
+        {
+          "label": "if (k = 0) 赋值条件",
+          "code": "int k = 5;\nif (k = 0) puts(\"T\"); else puts(\"F\");",
+          "tokenDiff": "单等号 = 是赋值",
+          "result": "输出 F，且 k 被改写为 0",
+          "why": "赋值表达式结果为新值 0（假）。",
+          "standardTag": "C99 标准"
+        },
+        {
+          "label": "悬空 else 就近配对",
+          "code": "int a = 0, b = 1, x = 9;\nif (a) if (b) x = 1;\nelse x = 2;",
+          "tokenDiff": "else 绑定内层 if (b)",
+          "result": "x 维持 9 不变",
+          "why": "外层 if (a) 为假，整个内层 if-else 全部跳过。",
+          "standardTag": "C99 标准"
+        },
+        {
+          "label": "三目动态比较（交替行排序）",
+          "code": "// 第 0 行升序，第 1 行降序：\nif (i % 2 ? a[i][j] < a[i][k] : a[i][j] > a[i][k])\n    swap(&a[i][j], &a[i][k]);",
+          "tokenDiff": "只求值命中的比较分支",
+          "result": "一行合并偶行升序与奇行降序",
+          "why": "12/15 课堂精讲程序填空技巧。",
+          "standardTag": "PTA 应试"
+        }
+      ],
+      "verifiedDemo": {
+        "title": "实测赋值条件、悬空 else 与三目表达式",
+        "code": "#include <stdio.h>\nint main(void) {\n    int k = 5, a = 0, b = 1, x = 9;\n    if (k = 0) printf(\"T \"); else printf(\"F \");\n    if (a) if (b) x = 1; else x = 2;\n    int r = (1 % 2 ? (3 < 5) : (3 > 5));\n    printf(\"k=%d, x=%d, r=%d\\n\", k, x, r);\n    return 0;\n}",
+        "expectedOutput": "F k=0, x=9, r=1",
+        "verifiedStdout": "F k=0, x=9, r=1",
+        "verifiedBy": "本地 TinyCC C99 预验证"
+      },
+      "rawQuestionCount": 25,
+      "uniqueQuestionCount": 24,
+      "foldedDuplicateCount": 1,
+      "canonicalQuestionIds": [
+        "q-0033",
+        "q-0034",
+        "q-0035",
+        "q-0036",
+        "q-0037",
+        "q-0104",
+        "q-0108",
+        "q-0109",
+        "q-0111",
+        "q-0113",
+        "q-0076",
+        "q-0077",
+        "q-0080",
+        "q-0123",
+        "q-0693",
+        "q-0089",
+        "q-0234",
+        "q-0650",
+        "q-0654",
+        "q-0091",
+        "q-0133",
+        "q-0134",
+        "q-0135",
+        "q-0136"
+      ],
+      "labQuestionIds": [
+        "q-0089",
+        "q-0234",
+        "q-0650",
+        "q-0654",
+        "q-0091",
+        "q-0133",
+        "q-0134",
+        "q-0135",
+        "q-0136"
+      ],
+      "siblingGroupIds": [
+        "sib_if_assign_dangling"
+      ]
+    },
+    {
+      "id": "u_switch_fall",
+      "chapterId": "ch_control",
+      "title": "少写一个 break 会发生什么？",
+      "questionTitle": "少写一个 break 会发生什么？",
+      "tagline": "case 只是跳转入口，缺 break 会一路穿透；C99 负数取余保留被除数符号",
+      "quizTag": "全册理论",
+      "visualizerId": null,
+      "invariant": "switch 控制表达式须为整型，case 后须为整型常量表达式且转换到提升后的控制类型后互不重复。进入命中分支后，若未遇到 break、return、goto 或外层 continue，会无视后续 case 标签继续顺次穿透。default 可放在任意位置且并非必需。C99 下向零截断，因此 (-1) % 3 == -1。",
+      "pitfalls": [
+        "作业12 5-2 原题：switch (x % 3) 中 case 0/1/2 全部 return，填 x = -1 时 (-1)%3 == -1 可逃逸全部 case（注意 -3%3 == 0 仍会命中 case 0）。",
+        "嵌套 switch 中，内层的 break 只跳出内层 switch，不会终止外层 switch（作业02 2-6 原题）。",
+        "default 即使写在中间，若前面无 break 也会被上方 case 穿透执行。"
+      ],
+      "contrastRows": [
+        {
+          "label": "缺 break 顺次穿透",
+          "code": "int x = 1, s = 0;\nswitch (x) {\n  case 1: s += 1;\n  case 2: s += 2; break;\n  default: s += 10;\n}",
+          "tokenDiff": "case 1 缺少 break",
+          "result": "s = 3（未进 default）",
+          "why": "穿过 case 2 遇到 break 才跳出。",
+          "standardTag": "C99 标准"
+        },
+        {
+          "label": "负数取余逃逸 switch",
+          "code": "int y = -1;\nswitch (y % 3) {\n  case 0: case 1: case 2: return 0;\n}",
+          "tokenDiff": "(-1) % 3 == -1",
+          "result": "全部未命中，继续执行后续语句",
+          "why": "C99 规定 a == (a/b)*b + a%b 且除法向零截断。",
+          "standardTag": "C99 标准"
+        }
+      ],
+      "verifiedDemo": {
+        "title": "实测 switch 穿透与 (-1) % 3 的 C99 余数",
+        "code": "#include <stdio.h>\nint main(void) {\n    int x = 1, s = 0;\n    switch (x) {\n        case 1: s += 1;\n        case 2: s += 2; break;\n        default: s += 10;\n    }\n    int y = -1, hit = 0;\n    switch (y % 3) {\n        case 0: case 1: case 2: hit = 1; break;\n    }\n    printf(\"s=%d, (-1)%%3=%d, hit=%d\\n\", s, y % 3, hit);\n    return 0;\n}",
+        "expectedOutput": "s=3, (-1)%3=-1, hit=0",
+        "verifiedStdout": "s=3, (-1)%3=-1, hit=0",
+        "verifiedBy": "本地 TinyCC C99 预验证"
+      },
+      "rawQuestionCount": 27,
+      "uniqueQuestionCount": 27,
+      "foldedDuplicateCount": 0,
+      "canonicalQuestionIds": [
+        "q-0100",
+        "q-0101",
+        "q-0103",
+        "q-0105",
+        "q-0106",
+        "q-0107",
+        "q-0110",
+        "q-0112",
+        "q-0114",
+        "q-0115",
+        "q-0116",
+        "q-0117",
+        "q-0118",
+        "q-0119",
+        "q-0120",
+        "q-0121",
+        "q-0122",
+        "q-0124",
+        "q-0125",
+        "q-0126",
+        "q-0127",
+        "q-0581",
+        "q-0583",
+        "q-0128",
+        "q-0657",
+        "q-0130",
+        "q-0177"
+      ],
+      "labQuestionIds": [
+        "q-0128",
+        "q-0657",
+        "q-0130",
+        "q-0177"
+      ],
+      "siblingGroupIds": [
+        "sib_switch_fallthrough"
+      ]
+    },
+    {
+      "id": "u_loops_exit",
+      "chapterId": "ch_control",
+      "title": "循环结束时，变量等于几？",
+      "questionTitle": "循环结束时，变量等于几？",
+      "tagline": "正常退出时循环变量已跨过边界；for(...); 末尾分号变成空循环体",
+      "quizTag": "全册理论",
+      "visualizerId": null,
+      "invariant": "对于固定非负 n 且循环体不修改 i 的 for (i = 0; i < n; i++)，正常退出时 i 等于 n（不是 n-1），因为末轮循环体结束后还会执行一次 i++ 才判假；若是 break 退出则跳过该次 i++。continue 结束本轮直接进入步进/下轮判断，break 仅跳出所在最内层循环。for(...); 末尾多写分号会形成空语句循环体。",
+      "pitfalls": [
+        "作业01 1-34 原题：for (i=1, j=10; i<j; ++i, j--); 退出时 i=6, j=5（5<6 仍为真会多走一轮，故两者并不相等！）。",
+        "格里高利级数四连坑：分清 while (item >= eps) 与 > eps，以及循环内「先累加再算下一项」还是「先算新项再累加」。",
+        "do { ... } while (cond); 至少执行一次循环体，且 while 末尾必须带分号。"
+      ],
+      "contrastRows": [
+        {
+          "label": "正常退出 vs break 退出",
+          "code": "for (i = 0; i < 4; i++) ;\nfor (j = 0; j < 4; j++) if (j == 2) break;",
+          "tokenDiff": "末轮是否执行步进",
+          "result": "i = 4，j = 2",
+          "why": "break 直接跳出循环体，不再执行 j++。",
+          "standardTag": "C99 标准"
+        },
+        {
+          "label": "continue vs break（1..5 遇 3）",
+          "code": "// continue -> 跳过 3：1+2+4+5 = 12\n// break    -> 终止循环：1+2   = 3",
+          "tokenDiff": "跳本次 vs 终结本层",
+          "result": "continue 得 12，break 得 3",
+          "why": "while 中使用 continue 要小心跳过更新语句导致死循环。",
+          "standardTag": "C99 标准"
+        },
+        {
+          "label": "相向空循环终态",
+          "code": "int i, j;\nfor (i = 1, j = 10; i < j; ++i, j--);",
+          "tokenDiff": "末尾分号为空循环体",
+          "result": "退出时 i = 6, j = 5",
+          "why": "(5,6) 仍满足 i<j，自增自减后变 (6,5) 才退出。",
+          "standardTag": "C99 标准"
+        }
+      ],
+      "verifiedDemo": {
+        "title": "实测空循环终态与 continue / break 差异",
+        "code": "#include <stdio.h>\nint main(void) {\n    int i, j, s_cont = 0, s_brk = 0;\n    for (i = 1, j = 10; i < j; ++i, j--);\n    for (int k = 1; k <= 5; k++) { if (k == 3) continue; s_cont += k; }\n    for (int k = 1; k <= 5; k++) { if (k == 3) break; s_brk += k; }\n    printf(\"i=%d, j=%d, s_cont=%d, s_brk=%d\\n\", i, j, s_cont, s_brk);\n    return 0;\n}",
+        "expectedOutput": "i=6, j=5, s_cont=12, s_brk=3",
+        "verifiedStdout": "i=6, j=5, s_cont=12, s_brk=3",
+        "verifiedBy": "本地 TinyCC C99 预验证"
+      },
+      "rawQuestionCount": 98,
+      "uniqueQuestionCount": 94,
+      "foldedDuplicateCount": 4,
+      "canonicalQuestionIds": [
+        "q-0024",
+        "q-0027",
+        "q-0039",
+        "q-0040",
+        "q-0041",
+        "q-0042",
+        "q-0043",
+        "q-0044",
+        "q-0045",
+        "q-0102",
+        "q-0138",
+        "q-0139",
+        "q-0140",
+        "q-0141",
+        "q-0142",
+        "q-0143",
+        "q-0144",
+        "q-0145",
+        "q-0146",
+        "q-0147",
+        "q-0148",
+        "q-0149",
+        "q-0150",
+        "q-0151",
+        "q-0152",
+        "q-0153",
+        "q-0154",
+        "q-0155",
+        "q-0156",
+        "q-0074",
+        "q-0081",
+        "q-0082",
+        "q-0083",
+        "q-0084",
+        "q-0085",
+        "q-0157",
+        "q-0158",
+        "q-0159",
+        "q-0160",
+        "q-0161",
+        "q-0162",
+        "q-0163",
+        "q-0164",
+        "q-0165",
+        "q-0166",
+        "q-0167",
+        "q-0168",
+        "q-0216",
+        "q-0222",
+        "q-0344",
+        "q-0350",
+        "q-0169",
+        "q-0170",
+        "q-0171",
+        "q-0352",
+        "q-0232",
+        "q-0233",
+        "q-0088",
+        "q-0090",
+        "q-0172",
+        "q-0173",
+        "q-0174",
+        "q-0235",
+        "q-0523",
+        "q-0525",
+        "q-0526",
+        "q-0527",
+        "q-0528",
+        "q-0529",
+        "q-0530",
+        "q-0531",
+        "q-0535",
+        "q-0651",
+        "q-0652",
+        "q-0653",
+        "q-0655",
+        "q-0656",
+        "q-0659",
+        "q-0661",
+        "q-0238",
+        "q-0303",
+        "q-0092",
+        "q-0093",
+        "q-0175",
+        "q-0176",
+        "q-0178",
+        "q-0179",
+        "q-0180",
+        "q-0181",
+        "q-0182",
+        "q-0183",
+        "q-0184",
+        "q-0185",
+        "q-0361"
+      ],
+      "labQuestionIds": [
+        "q-0088",
+        "q-0090",
+        "q-0172",
+        "q-0173",
+        "q-0174",
+        "q-0235",
+        "q-0523",
+        "q-0525",
+        "q-0526",
+        "q-0527",
+        "q-0528",
+        "q-0529",
+        "q-0530",
+        "q-0531",
+        "q-0535",
+        "q-0651",
+        "q-0652",
+        "q-0653",
+        "q-0655",
+        "q-0656",
+        "q-0659",
+        "q-0661",
+        "q-0238",
+        "q-0303",
+        "q-0092",
+        "q-0093",
+        "q-0175",
+        "q-0176",
+        "q-0178",
+        "q-0179",
+        "q-0180",
+        "q-0181",
+        "q-0182",
+        "q-0183",
+        "q-0184",
+        "q-0185",
+        "q-0361"
+      ],
+      "siblingGroupIds": [
+        "sib_while_pi_boundary",
+        "sib_loop_infinite_and_exit"
+      ]
+    },
+    {
+      "id": "u_func_pass",
+      "chapterId": "ch_functions",
+      "title": "哪些修改能带回调用处？",
+      "questionTitle": "哪些修改能带回调用处？",
+      "tagline": "普通实参单向传值拷贝；数组形参退化为首地址指针，可改原数组元素",
+      "quizTag": "全册理论",
+      "visualizerId": null,
+      "invariant": "宿主环境下 C 程序总是从 main() 开始执行，与 main 在源文件中的上下位置无关。C99 要求函数调用前有可见声明（标准原型如 int f(int); 可省形参名；旧式 int f(); 表示参数列表未指定，而无参原型应写 int f(void);）。普通实参按值传递不改原变量；数组作形参时调整为指针（仍是地址的值传递），修改 a[i] 会直接改变调用方数组。",
+      "pitfalls": [
+        "数组形参退化陷阱（作业12 1-7/1-8 双胞胎题）：函数内 sizeof(a) 算的是指针大小（4 或 8），不是原数组总字节 40 或 80。",
+        "语法坑：int f(int []a, int n) 非法，方括号必须写在参数名之后 int a[]。",
+        "C 标准不允许函数嵌套定义，但允许嵌套调用与递归调用。"
+      ],
+      "contrastRows": [
+        {
+          "label": "值传递（不改实参）",
+          "code": "void inc(int x) { x += 10; }\nint a = 5; inc(a);",
+          "tokenDiff": "拷贝数值 5",
+          "result": "a 仍为 5",
+          "why": "形参 x 是被调函数的独立自动变量。",
+          "standardTag": "C99 标准"
+        },
+        {
+          "label": "数组传递（改写原数组）",
+          "code": "void inc0(int a[]) { a[0] += 10; }\nint b[2] = {5, 6}; inc0(b);",
+          "tokenDiff": "传入 &b[0]（地址值传递）",
+          "result": "b[0] 变为 15",
+          "why": "形参 int a[] 等价于 int *a，解引用写回原数组内存。",
+          "standardTag": "C99 标准"
+        },
+        {
+          "label": "int f() vs int f(void)",
+          "code": "int f();     // 参数个数与类型未指定\nint g(void); // 明确不接受任何参数",
+          "tokenDiff": "空括号 vs void",
+          "result": "g(1) 必然编译报错，f(1) 声明处不拦截",
+          "why": "C99 中写无参函数原型应显式使用 void。",
+          "standardTag": "C99 标准"
+        }
+      ],
+      "verifiedDemo": {
+        "title": "实测普通值传递 vs 数组实参地址传递",
+        "code": "#include <stdio.h>\nvoid inc_val(int x) { x += 10; }\nvoid inc_arr(int a[]) { a[0] += 10; }\nint main(void) {\n    int x = 5, b[2] = {5, 6};\n    inc_val(x);\n    inc_arr(b);\n    printf(\"x=%d, b[0]=%d\\n\", x, b[0]);\n    return 0;\n}",
+        "expectedOutput": "x=5, b[0]=15",
+        "verifiedStdout": "x=5, b[0]=15",
+        "verifiedBy": "本地 TinyCC C99 预验证"
+      },
+      "rawQuestionCount": 54,
+      "uniqueQuestionCount": 52,
+      "foldedDuplicateCount": 2,
+      "canonicalQuestionIds": [
+        "q-0186",
+        "q-0187",
+        "q-0188",
+        "q-0193",
+        "q-0194",
+        "q-0195",
+        "q-0196",
+        "q-0198",
+        "q-0199",
+        "q-0200",
+        "q-0674",
+        "q-0728",
+        "q-0729",
+        "q-0730",
+        "q-0731",
+        "q-0732",
+        "q-0734",
+        "q-0737",
+        "q-0205",
+        "q-0206",
+        "q-0207",
+        "q-0209",
+        "q-0210",
+        "q-0211",
+        "q-0212",
+        "q-0213",
+        "q-0217",
+        "q-0218",
+        "q-0221",
+        "q-0223",
+        "q-0224",
+        "q-0225",
+        "q-0494",
+        "q-0707",
+        "q-0748",
+        "q-0749",
+        "q-0755",
+        "q-0756",
+        "q-0760",
+        "q-0761",
+        "q-0762",
+        "q-0226",
+        "q-0228",
+        "q-0229",
+        "q-0230",
+        "q-0231",
+        "q-0427",
+        "q-0764",
+        "q-0242",
+        "q-0243",
+        "q-0244",
+        "q-0245"
+      ],
+      "labQuestionIds": [
+        "q-0764",
+        "q-0242",
+        "q-0243",
+        "q-0244",
+        "q-0245"
+      ],
+      "siblingGroupIds": [
+        "sib_func_array_decay"
+      ]
+    },
+    {
+      "id": "u_scope_static",
+      "chapterId": "ch_functions",
+      "title": "static 为什么记得上一次的值？",
+      "questionTitle": "static 为什么记得上一次的值？",
+      "tagline": "静态存储期对象在程序启动前初始化一次并贯穿全程；内层块同名变量遮蔽外层",
+      "quizTag": "全册理论",
+      "visualizerId": null,
+      "invariant": "普通局部变量具有自动存储期，每次进入块重新创建，未初始化时为不确定值；static 局部变量与全局变量具有静态存储期，在程序启动前仅初始化一次（未显式赋初值时默认初始化为 0），函数返回后对象继续存在并保留上次数值。内层代码块 { int x = ...; } 会暂时遮蔽同名外层变量，离开块后外层名称重新可见。",
+      "pitfalls": [
+        "12/15 课堂专讲原题（作业12 5-2）：static int b = 0; int c = 0; b += a; c += a; 连续传 1, 2, 3, 4 后 b 累加为 10、c 为 4，返回 b*c = 40。",
+        "作业11 2-17 高危题：循环变量 static int i = 0 在首次调用 f(5) 结束时停在 6，二次调用 f(3) 因 6 <= 3 为假直接循环 0 次返回 0！",
+        "块内新建的变量在块外不可见（作用域已结束），块外引用直接编译报错。"
+      ],
+      "contrastRows": [
+        {
+          "label": "static 局部 vs 普通局部",
+          "code": "int fun(int a) {\n  static int b = 0; // 程序启动前初始化一次\n  int c = 0;        // 每次进入重新初始化\n  b += a; c += a;\n  return b * c;\n}",
+          "tokenDiff": "静态存储期 vs 自动存储期",
+          "result": "连续调用 a=1..4 第 4 次返回 10 × 4 = 40",
+          "why": "b 跨调用保留 1→3→6→10，c 每次重新归 0。",
+          "standardTag": "C99 标准"
+        },
+        {
+          "label": "内层块遮蔽外层同名变量",
+          "code": "int x = 10;\n{ int x = 20; x += 5; } // 只改内层 x\nprintf(\"%d\", x);        // 仍输出 10",
+          "tokenDiff": "内层重声明 vs 直接赋值",
+          "result": "块外输出 10",
+          "why": "离开花括号后内层自动变量销毁，外层 x 重新可见。",
+          "standardTag": "C99 标准"
+        }
+      ],
+      "verifiedDemo": {
+        "title": "实测 12/15 课堂原题 static 累加返回 40 与块遮蔽",
+        "code": "#include <stdio.h>\nint fun(int a) {\n    static int b = 0;\n    int c = 0;\n    b += a; c += a;\n    return b * c;\n}\nint main(void) {\n    int ans = 0;\n    for (int i = 1; i <= 4; i++) ans = fun(i);\n    int x = 10;\n    { int x = 20; x += 5; }\n    printf(\"fun(4)=%d, outer_x=%d\\n\", ans, x);\n    return 0;\n}",
+        "expectedOutput": "fun(4)=40, outer_x=10",
+        "verifiedStdout": "fun(4)=40, outer_x=10",
+        "verifiedBy": "本地 TinyCC C99 预验证"
+      },
+      "rawQuestionCount": 46,
+      "uniqueQuestionCount": 41,
+      "foldedDuplicateCount": 5,
+      "canonicalQuestionIds": [
+        "q-0191",
+        "q-0677",
+        "q-0678",
+        "q-0679",
+        "q-0680",
+        "q-0682",
+        "q-0683",
+        "q-0684",
+        "q-0685",
+        "q-0686",
+        "q-0738",
+        "q-0697",
+        "q-0698",
+        "q-0699",
+        "q-0700",
+        "q-0701",
+        "q-0702",
+        "q-0703",
+        "q-0704",
+        "q-0705",
+        "q-0706",
+        "q-0708",
+        "q-0709",
+        "q-0710",
+        "q-0711",
+        "q-0712",
+        "q-0713",
+        "q-0714",
+        "q-0715",
+        "q-0751",
+        "q-0752",
+        "q-0753",
+        "q-0754",
+        "q-0757",
+        "q-0758",
+        "q-0353",
+        "q-0426",
+        "q-0521",
+        "q-0522",
+        "q-0536",
+        "q-0765"
+      ],
+      "labQuestionIds": [
+        "q-0521",
+        "q-0522",
+        "q-0536",
+        "q-0765"
+      ],
+      "siblingGroupIds": [
+        "sib_static_persist_trace",
+        "sib_block_global_shadow"
+      ]
+    },
+    {
+      "id": "u_macros_trap",
+      "chapterId": "ch_macros",
+      "title": "宏展开后，括号还够吗？",
+      "questionTitle": "宏展开后，括号还够吗？",
+      "tagline": "预处理器只按记号原样展开不预先求值，每个形参与整个宏体都要加括号",
+      "quizTag": "全册理论",
+      "visualizerId": null,
+      "invariant": "#define 在编译前执行预处理记号替换，既不预先计算表达式，也不做类型检查。若定义 #define X Y+2 且 Y 为 3，则 5*X 展开为 5*3+2 = 17 而非 25；带参宏 #define SQ(x) x*x 传入 2+3 展开为 2+3*2+3 = 11，必须把每个形参和整体都套括号写成 #define SQ(x) ((x)*(x))。",
+      "pitfalls": [
+        "题集1 2-1 原题：#define Y 3 与 #define X Y+2（行尾绝不加分号！），5*X 展开为 5*3+2 = 17。",
+        "函数式宏定义时宏名与左括号之间不能有空格（#define F (x) 会被定义成无参宏），但调用时允许空格。",
+        "向带参宏传入含副作用实参（如 SQ(i++)）会展开为 ((i++)*(i++))，引发多次求值与未定义行为。"
+      ],
+      "contrastRows": [
+        {
+          "label": "无参宏缺外括号",
+          "code": "#define Y 3\n#define X Y+2\nint v = 5 * X;",
+          "tokenDiff": "展开为 5 * 3 + 2",
+          "result": "v = 17（不是 25）",
+          "why": "乘法优先级高于加法，应写 #define X (Y+2)。",
+          "standardTag": "C99 标准"
+        },
+        {
+          "label": "带参宏缺形参括号",
+          "code": "#define SQ(x) x * x\nint v = SQ(2 + 3);",
+          "tokenDiff": "展开为 2 + 3 * 2 + 3",
+          "result": "v = 11（不是 25）",
+          "why": "必须双层括号：#define SQ(x) ((x) * (x))。",
+          "standardTag": "C99 标准"
+        },
+        {
+          "label": "带参宏缺整体括号",
+          "code": "#define ADD(a,b) (a) + (b)\nint v = 10 * ADD(2, 3);",
+          "tokenDiff": "展开为 10 * (2) + (3)",
+          "result": "v = 23（不是 50）",
+          "why": "形参加括号还不够，宏体最外层也必须包一层括号。",
+          "standardTag": "C99 标准"
+        }
+      ],
+      "verifiedDemo": {
+        "title": "实测三类 #define 缺括号展开结果",
+        "code": "#include <stdio.h>\n#define Y 3\n#define X Y+2\n#define SQ_BAD(x) x*x\n#define SQ_OK(x) ((x)*(x))\n#define ADD_BAD(a,b) (a)+(b)\nint main(void) {\n    printf(\"5*X=%d, SQ_BAD(2+3)=%d, SQ_OK(2+3)=%d, 10*ADD_BAD=%d\\n\",\n           5 * X, SQ_BAD(2 + 3), SQ_OK(2 + 3), 10 * ADD_BAD(2, 3));\n    return 0;\n}",
+        "expectedOutput": "5*X=17, SQ_BAD(2+3)=11, SQ_OK(2+3)=25, 10*ADD_BAD=23",
+        "verifiedStdout": "5*X=17, SQ_BAD(2+3)=11, SQ_OK(2+3)=25, 10*ADD_BAD=23",
+        "verifiedBy": "本地 TinyCC C99 预验证"
+      },
+      "rawQuestionCount": 10,
+      "uniqueQuestionCount": 10,
+      "foldedDuplicateCount": 0,
+      "canonicalQuestionIds": [
+        "q-0001",
+        "q-0002",
+        "q-0003",
+        "q-0004",
+        "q-0005",
+        "q-0006",
+        "q-0007",
+        "q-0008",
+        "q-0009",
+        "q-0010"
+      ],
+      "labQuestionIds": [],
+      "siblingGroupIds": [
+        "sib_macros_paren_trap"
+      ]
+    },
+    {
+      "id": "u_arr1d_algo",
+      "chapterId": "ch_arrays",
+      "title": "数组排序与二分查找的边界怎么定？",
+      "questionTitle": "数组排序与二分查找的边界怎么定？",
+      "tagline": "局部初始化余项清 0；冒泡内层 j < n-1-i；闭区间二分用 l <= r 并在找不到时返回 -1",
+      "quizTag": "全册理论与期末上机",
+      "visualizerId": null,
+      "invariant": "一维数组有效下标 0..n-1，越界访问属未定义行为。带大括号局部初始化（如 int a[5] = {1};）时未列项一律清 0，静态存储期数组也默认清 0，但未初始化的自动局部数组值不确定。闭区间二分查找 [l, r] 循环条件为 l <= r，未命中须返回 -1。",
+      "pitfalls": [
+        "int a[5] = {1}; 只有 a[0]=1，a[1]..a[4] 全为 0，绝不是全 1！",
+        "二分查找别混用闭区间 [l, r]（用 l<=r, r=m-1）和半开区间 [l, r)（用 l<r, r=m），写完检查单元素和未命中返回 -1。",
+        "冒泡排序内层必须保证 a[j+1] 不越界（j < n-1-i），选择排序每轮记录最值下标 k 仅交换 1 次。"
+      ],
+      "contrastRows": [
+        {
+          "label": "选择排序（每轮换 1 次）",
+          "code": "for (i = 0; i < n - 1; i++) {\n  int k = i;\n  for (j = i + 1; j < n; j++) if (a[j] < a[k]) k = j;\n  swap(&a[i], &a[k]);\n}",
+          "tokenDiff": "内层 j 从 i+1 起记录下标 k",
+          "result": "前 i 位逐轮就位",
+          "why": "程序填空高频原型（作业06 5-1、12/15 交替行排序）。",
+          "standardTag": "C99 标准"
+        },
+        {
+          "label": "冒泡排序（相邻比较）",
+          "code": "for (i = 0; i < n - 1; i++)\n  for (j = 0; j < n - 1 - i; j++)\n    if (a[j] > a[j + 1]) swap(&a[j], &a[j + 1]);",
+          "tokenDiff": "内层 j < n - 1 - i",
+          "result": "每轮把当前极值沉到尾部",
+          "why": "对应作业09 7-1 与练习09 9-17。",
+          "standardTag": "C99 标准"
+        },
+        {
+          "label": "闭区间二分查找",
+          "code": "int l = 0, r = n - 1;\nwhile (l <= r) {\n  int m = l + (r - l) / 2;\n  if (a[m] == key) return m;\n  if (a[m] < key) l = m + 1; else r = m - 1;\n}\nreturn -1;",
+          "tokenDiff": "l <= r、防溢出中点与兜底 return -1",
+          "result": "O(log n) 定位下标或返回 -1",
+          "why": "对应作业06 5-2、作业07 6-2 与练习09 9-13。",
+          "standardTag": "C99 标准"
+        }
+      ],
+      "verifiedDemo": {
+        "title": "实测数组局部初始化、冒泡排序与闭区间二分查找",
+        "code": "#include <stdio.h>\nint bsearch_idx(const int a[], int n, int key) {\n    int l = 0, r = n - 1;\n    while (l <= r) {\n        int m = l + (r - l) / 2;\n        if (a[m] == key) return m;\n        if (a[m] < key) l = m + 1; else r = m - 1;\n    }\n    return -1;\n}\nint main(void) {\n    int z[4] = {1};\n    int a[5] = {9, 2, 7, 4, 5};\n    for (int i = 0; i < 4; i++)\n        for (int j = 0; j < 4 - i; j++)\n            if (a[j] > a[j + 1]) { int t = a[j]; a[j] = a[j + 1]; a[j + 1] = t; }\n    printf(\"z=(%d,%d), sorted=(%d,%d,%d), idx7=%d, miss=%d\\n\",\n           z[0], z[1], a[0], a[2], a[4], bsearch_idx(a, 5, 7), bsearch_idx(a, 5, 8));\n    return 0;\n}",
+        "expectedOutput": "z=(1,0), sorted=(2,5,9), idx7=3, miss=-1",
+        "verifiedStdout": "z=(1,0), sorted=(2,5,9), idx7=3, miss=-1",
+        "verifiedBy": "本地 TinyCC C99 预验证"
+      },
+      "rawQuestionCount": 56,
+      "uniqueQuestionCount": 54,
+      "foldedDuplicateCount": 2,
+      "canonicalQuestionIds": [
+        "q-0311",
+        "q-0313",
+        "q-0314",
+        "q-0315",
+        "q-0316",
+        "q-0317",
+        "q-0318",
+        "q-0319",
+        "q-0320",
+        "q-0321",
+        "q-0322",
+        "q-0323",
+        "q-0324",
+        "q-0325",
+        "q-0326",
+        "q-0328",
+        "q-0329",
+        "q-0330",
+        "q-0472",
+        "q-0558",
+        "q-0599",
+        "q-0600",
+        "q-0337",
+        "q-0338",
+        "q-0339",
+        "q-0340",
+        "q-0341",
+        "q-0342",
+        "q-0343",
+        "q-0346",
+        "q-0347",
+        "q-0348",
+        "q-0349",
+        "q-0351",
+        "q-0414",
+        "q-0420",
+        "q-0487",
+        "q-0491",
+        "q-0575",
+        "q-0354",
+        "q-0355",
+        "q-0524",
+        "q-0533",
+        "q-0537",
+        "q-0440",
+        "q-0441",
+        "q-0137",
+        "q-0308",
+        "q-0310",
+        "q-0356",
+        "q-0357",
+        "q-0363",
+        "q-0442",
+        "q-0587"
+      ],
+      "labQuestionIds": [
+        "q-0354",
+        "q-0355",
+        "q-0524",
+        "q-0533",
+        "q-0537",
+        "q-0440",
+        "q-0441",
+        "q-0137",
+        "q-0308",
+        "q-0310",
+        "q-0356",
+        "q-0357",
+        "q-0363",
+        "q-0442",
+        "q-0587"
+      ],
+      "siblingGroupIds": [
+        "sib_arr1d_bsearch_variants",
+        "sib_arr1d_sort_variants"
+      ]
+    },
+    {
+      "id": "u_arr2d_spiral",
+      "chapterId": "ch_arrays",
+      "title": "二维数组在内存里怎么排？",
+      "questionTitle": "二维数组在内存里怎么排？",
+      "tagline": "按行优先连续展开：初始化与形参可省行数、绝不可省列宽；螺旋靠越界与 vis 转向",
+      "quizTag": "期末上机重点",
+      "visualizerId": "array2d_memory",
+      "invariant": "二维数组 a[M][N] 按行优先连续存储，a[i][j] 的线性位置为 i*N + j，因此初始化与固定数组形参中第 1 维行数可省、第 2 维列宽 N 绝不可省（C99 另支持变长数组 VLA 在运行时指定列宽）。顺时针螺旋矩阵用方向数组 dr/dc + vis 标记数组，在最后一步输出后立即结束。",
+      "pitfalls": [
+        "int a[2][] = {1,2,3,4}; 编译报错；int a[][3] = {1,2,3,4}; 合法（自动推断 2 行，第二行补 0 得 {4,0,0}）。",
+        "螺旋矩阵转弯有两个触发条件：外圈靠坐标越界，内圈靠 vis[nr][nc] != 0（12/15 倪老师课堂专讲）。",
+        "注意最后一步输出完所有 n*n 个数后直接退出循环，不要再无意义地计算下一步坐标。"
+      ],
+      "contrastRows": [
+        {
+          "label": "行优先省维规则",
+          "code": "int a[][3] = {1, 2, 3, 4}; // 合法：2行3列\nint b[2][] = {1, 2, 3, 4}; // 非法：缺列宽",
+          "tokenDiff": "可省第 1 维，禁省第 2 维",
+          "result": "a[1][0]=4, a[1][1]=0, a[1][2]=0",
+          "why": "计算偏移 i*N + j 必须已知每行长度 N。",
+          "standardTag": "C99 标准"
+        },
+        {
+          "label": "顺时针螺旋矩阵转向",
+          "code": "int dr[4] = {0,1,0,-1}, dc[4] = {1,0,-1,0};\nint nr = r + dr[d], nc = c + dc[d];\nif (nr<0 || nr>=n || nc<0 || nc>=n || vis[nr][nc]) {\n  d = (d + 1) % 4;\n  nr = r + dr[d]; nc = c + dc[d];\n}\nr = nr; c = nc;",
+          "tokenDiff": "探路碰墙或已访即右转并重算下一步",
+          "result": "3×3 输出 1 2 3 6 9 8 7 4 5",
+          "why": "对应练习10 9-13 螺旋阵及 12/15 兄弟班期末真题。",
+          "standardTag": "PTA 应试"
+        }
+      ],
+      "verifiedDemo": {
+        "title": "实测 3x3 顺时针螺旋矩阵输出（末步即停）",
+        "code": "#include <stdio.h>\nint main(void) {\n    int a[3][3] = {{1,2,3},{4,5,6},{7,8,9}}, vis[3][3] = {0};\n    int dr[4] = {0, 1, 0, -1}, dc[4] = {1, 0, -1, 0};\n    int r = 0, c = 0, d = 0;\n    for (int step = 0; step < 9; step++) {\n        printf(\"%d%c\", a[r][c], step == 8 ? '\\n' : ' ');\n        vis[r][c] = 1;\n        if (step == 8) break;\n        int nr = r + dr[d], nc = c + dc[d];\n        if (nr < 0 || nr >= 3 || nc < 0 || nc >= 3 || vis[nr][nc]) {\n            d = (d + 1) % 4;\n            nr = r + dr[d]; nc = c + dc[d];\n        }\n        r = nr; c = nc;\n    }\n    return 0;\n}",
+        "expectedOutput": "1 2 3 6 9 8 7 4 5",
+        "verifiedStdout": "1 2 3 6 9 8 7 4 5",
+        "verifiedBy": "本地 TinyCC C99 预验证"
+      },
+      "rawQuestionCount": 33,
+      "uniqueQuestionCount": 32,
+      "foldedDuplicateCount": 1,
+      "canonicalQuestionIds": [
+        "q-0375",
+        "q-0376",
+        "q-0377",
+        "q-0378",
+        "q-0379",
+        "q-0380",
+        "q-0381",
+        "q-0382",
+        "q-0383",
+        "q-0384",
+        "q-0724",
+        "q-0335",
+        "q-0406",
+        "q-0407",
+        "q-0408",
+        "q-0410",
+        "q-0411",
+        "q-0412",
+        "q-0413",
+        "q-0428",
+        "q-0432",
+        "q-0433",
+        "q-0434",
+        "q-0438",
+        "q-0662",
+        "q-0449",
+        "q-0309",
+        "q-0445",
+        "q-0446",
+        "q-0447",
+        "q-0451",
+        "q-0589"
+      ],
+      "labQuestionIds": [
+        "q-0438",
+        "q-0662",
+        "q-0449",
+        "q-0309",
+        "q-0445",
+        "q-0446",
+        "q-0447",
+        "q-0451",
+        "q-0589"
+      ],
+      "siblingGroupIds": [
+        "sib_arr2d_row_major_col"
+      ]
+    },
+    {
+      "id": "u_strings_nul",
+      "chapterId": "ch_arrays",
+      "title": "strlen 和 sizeof 为什么不同？",
+      "questionTitle": "strlen 和 sizeof 为什么不同？",
+      "tagline": "strlen 遇首个 '\\0' 立即停止且不计 '\\0'；sizeof 计入数组总字节；空串小心无符号下溢",
+      "quizTag": "全册理论与期末上机",
+      "visualizerId": null,
+      "invariant": "C 字符串是以 '\\0' 结尾的字符数组。strlen 从首地址扫描到第一个 '\\0' 并返回之前的字符数（若缺少 '\\0' 会越界触发未定义行为）；sizeof 返回数组对象总字节数（含内嵌 '\\0' 后的字符与结尾 '\\0'）。比较字符串内容必须用 strcmp（按 unsigned char 逐字节比较，仅保证返回正/零/负）。",
+      "pitfalls": [
+        "char s[10] = \"ab\\0cd\"; 中 strlen(s) == 2，但 sizeof(s) == 10（若不写长度 char s[] = \"ab\\0cd\" 则 sizeof(s) == 6）。",
+        "双指针回文模板切勿对空串直接写 size_t r = strlen(s) - 1（无符号 0 - 1 下溢成极大正数！），应先判断 len == 0 或用 size_t l = 0, r = len; while (l + 1 < r) 或先转换有符号 int r = (int)len - 1。",
+        "手工构造或复制字符串后必须手动补写 dst[j] = '\\0';，且严禁用 s1 == s2 比较字符串内容。"
+      ],
+      "contrastRows": [
+        {
+          "label": "内嵌 '\\0' 的 strlen 与 sizeof",
+          "code": "char s[10] = \"ab\\0cd\";\nstrlen(s) // 2\nsizeof(s) // 10",
+          "tokenDiff": "遇首个 '\\0' 停 vs 数组总容量",
+          "result": "strlen = 2，sizeof = 10",
+          "why": "双引号中若显式夹带 '\\0' 或 '\\000'，strlen 提前截断。",
+          "standardTag": "C99 标准"
+        },
+        {
+          "label": "strcmp 返回值符号",
+          "code": "strcmp(\"abc\", \"abd\") < 0\nstrcmp(\"abc\", \"abc\") == 0\nstrcmp(\"abd\", \"abc\") > 0",
+          "tokenDiff": "仅判断与 0 的大小关系",
+          "result": "负 / 0 / 正",
+          "why": "C 标准只规定符号，不要硬判 == -1 或 == 1。",
+          "standardTag": "C99 标准"
+        },
+        {
+          "label": "防空串下溢的双指针回文",
+          "code": "size_t len = strlen(s);\nif (len == 0) return 1;\nsize_t l = 0, r = len - 1;\nwhile (l < r) if (s[l++] != s[r--]) return 0;\nreturn 1;",
+          "tokenDiff": "先判 len == 0 防止 0 - 1 下溢",
+          "result": "空串与普通回文均安全返回 1",
+          "why": "作业08 6-4 指针回文与作业08 5-2 回文填空通用写法。",
+          "standardTag": "C99 标准"
+        }
+      ],
+      "verifiedDemo": {
+        "title": "实测内嵌 '\\0' 的 strlen/sizeof 与防空串下溢回文判定",
+        "code": "#include <stdio.h>\n#include <string.h>\nint is_pal(const char *s) {\n    size_t len = strlen(s);\n    if (len == 0) return 1;\n    size_t l = 0, r = len - 1;\n    while (l < r) if (s[l++] != s[r--]) return 0;\n    return 1;\n}\nint main(void) {\n    char s[10] = \"ab\\0cd\";\n    printf(\"strlen=%d, sizeof=%d, cmp=%d, pal_empty=%d, pal_level=%d\\n\",\n           (int)strlen(s), (int)sizeof(s), strcmp(\"abc\", \"abc\"), is_pal(\"\"), is_pal(\"level\"));\n    return 0;\n}",
+        "expectedOutput": "strlen=2, sizeof=10, cmp=0, pal_empty=1, pal_level=1",
+        "verifiedStdout": "strlen=2, sizeof=10, cmp=0, pal_empty=1, pal_level=1",
+        "verifiedBy": "本地 TinyCC C99 预验证"
+      },
+      "rawQuestionCount": 52,
+      "uniqueQuestionCount": 50,
+      "foldedDuplicateCount": 2,
+      "canonicalQuestionIds": [
+        "q-0267",
+        "q-0331",
+        "q-0332",
+        "q-0385",
+        "q-0388",
+        "q-0389",
+        "q-0390",
+        "q-0391",
+        "q-0392",
+        "q-0393",
+        "q-0394",
+        "q-0471",
+        "q-0543",
+        "q-0559",
+        "q-0739",
+        "q-0415",
+        "q-0416",
+        "q-0419",
+        "q-0421",
+        "q-0422",
+        "q-0423",
+        "q-0424",
+        "q-0571",
+        "q-0572",
+        "q-0573",
+        "q-0576",
+        "q-0577",
+        "q-0578",
+        "q-0579",
+        "q-0429",
+        "q-0431",
+        "q-0506",
+        "q-0580",
+        "q-0435",
+        "q-0437",
+        "q-0439",
+        "q-0512",
+        "q-0514",
+        "q-0532",
+        "q-0538",
+        "q-0658",
+        "q-0660",
+        "q-0448",
+        "q-0519",
+        "q-0305",
+        "q-0359",
+        "q-0360",
+        "q-0443",
+        "q-0444",
+        "q-0452"
+      ],
+      "labQuestionIds": [
+        "q-0435",
+        "q-0437",
+        "q-0439",
+        "q-0512",
+        "q-0514",
+        "q-0532",
+        "q-0538",
+        "q-0658",
+        "q-0660",
+        "q-0448",
+        "q-0519",
+        "q-0305",
+        "q-0359",
+        "q-0360",
+        "q-0443",
+        "q-0444",
+        "q-0452"
+      ],
+      "siblingGroupIds": [
+        "sib_strlen_sizeof_nul_esc",
+        "sib_str_palindrome_pair"
+      ]
+    }
+  ],
+  "siblingGroups": [
+    {
+      "id": "sib_ptr_inc_ops",
+      "conceptId": "u_ptr_ops",
+      "title": "*++p / (*p)++ / ++(*p) / *--pa 指针自增四连对照",
+      "comparisonFocus": "紧盯括号与自增位置：*++p 和 *--pa 先移动指针地址再解引用，而 (*p)++ 与 ++(*p) 指针原地不动、只改所指变量的值（且后置返回旧值、前置返回新值）。",
+      "questionIds": [
+        "q-0473",
+        "q-0488",
+        "q-0509",
+        "q-0505"
+      ]
+    },
+    {
+      "id": "sib_ptr_val_vs_ref",
+      "conceptId": "u_ptr_ops",
+      "title": "指针解引用回写 vs 值传递与只换指针副本",
+      "comparisonFocus": "hoho(&k) 通过 *k=... 真正改写了主调变量，而 hehe(k) 按值传递与 r=p;p=q;q=r 只交换指针自身指向，均不改变原变量的值。",
+      "questionIds": [
+        "q-0746",
+        "q-0747",
+        "q-0425"
+      ]
+    },
+    {
+      "id": "sib_ptr_arr_vs_arr_ptr",
+      "conceptId": "u_ptr_arr_str",
+      "title": "数组指针 int (*p)[N] vs 指针数组 int *p[N] 四连辨析",
+      "comparisonFocus": "括号决定主体：int (*p)[N] 先成指针、指向含 N 个 int 的整行；无括号 int *p[N] 因 [] 优先结合而是装满指针元素的数组，此时 p 本身不是指针变量。",
+      "questionIds": [
+        "q-0454",
+        "q-0544",
+        "q-0480",
+        "q-0484"
+      ]
+    },
+    {
+      "id": "sib_ptr_char_assign",
+      "conceptId": "u_ptr_arr_str",
+      "title": "数组名不可赋值 s=\"hello\" vs 指针可改指向 p=\"hello\"",
+      "comparisonFocus": "数组名 s/a 是地址常量不可出现在赋值号左侧（s=\"hello\"、a=a+1 均非法），而指针变量 p 定义后可合法改指向（p=\"hello\"、p=a+1 均正确）。",
+      "questionIds": [
+        "q-0333",
+        "q-0557",
+        "q-0467"
+      ]
+    },
+    {
+      "id": "sib_ptr_substr_labs",
+      "conceptId": "u_ptr_arr_str",
+      "title": "字符指针子串切片上机三连（部分复制 / 边界输出 / 临时封尾）",
+      "comparisonFocus": "同考 char* 定位起止位置，但边界陷阱各异：q-0516 须防 m 越界置空串，q-0520 未找到 ch1 仍须输出空行并返回 '\\0' 地址，q-0663 临时置 '\\0' 打印后必须恢复原字符 p[n]=t。",
+      "questionIds": [
+        "q-0516",
+        "q-0520",
+        "q-0663"
+      ]
+    },
+    {
+      "id": "sib_ptr_return_dangling",
+      "conceptId": "u_ptr_param_mem",
+      "title": "指针形参回写与返回指针陷阱：局部变量地址（非法）vs return 0（合法）",
+      "comparisonFocus": "函数可通过指针形参改主调变量，指针返回类型也可合法 return 0（隐式转 NULL），但绝不可返回函数内非 static 局部变量的栈地址（悬空指针）。",
+      "questionIds": [
+        "q-0465",
+        "q-0547",
+        "q-0548",
+        "q-0742"
+      ]
+    },
+    {
+      "id": "sib_ptr_param_labs",
+      "conceptId": "u_ptr_param_mem",
+      "title": "指针形参回写上机四连（交换 / 找最大 / 区间极值 / 指针别名坑）",
+      "comparisonFocus": "均通过解引用指针形参回写多值，但须严防 q-0585 闭区间端点须写 p<=to，以及 q-0586 中两指针指向同一变量（a==b 别名）时 *b=100-*a 会翻车的致命坑。",
+      "questionIds": [
+        "q-0511",
+        "q-0518",
+        "q-0585",
+        "q-0586"
+      ]
+    },
+    {
+      "id": "sib_rec_print_order",
+      "conceptId": "u_rec_branch",
+      "title": "先打印后递归 vs 先递归后打印（调用栈正序/逆序四连）",
+      "comparisonFocus": "仅调换 printf 与递归调用两行顺序，结果完全相反：先打印再递归按递进顺序输出（654321、201），先递归再打印在弹栈回溯阶段逆序输出（123456、二进制高位在前）。",
+      "questionIds": [
+        "q-0744",
+        "q-0745",
+        "q-0691",
+        "q-0722"
+      ]
+    },
+    {
+      "id": "sib_rec_fibonacci_base",
+      "conceptId": "u_rec_branch",
+      "title": "斐波那契递归双版本：f(0)=0,f(1)=1 vs f(0)=f(1)=1 基准项对照",
+      "comparisonFocus": "递推式完全相同，但作业11 6-3 规定 f(0)=0, f(1)=1（n<=1 返回 n），而作业12 6-1 规定 f(0)=f(1)=1（n<=1 返回 1），不看清基准项直接套模板会整题零分。",
+      "questionIds": [
+        "q-0720",
+        "q-0766"
+      ]
+    },
+    {
+      "id": "sib_rec_hanoi_theory_lab",
+      "conceptId": "u_rec_branch",
+      "title": "汉诺塔双生对照：递归追踪单选 vs 完整递归函数实现",
+      "comparisonFocus": "q-0692 的形参 f(n, a, b, c) 把目标柱放在第 2 参数 b（先移到 c 再移到 b），而 q-0723 把目标柱放在第 3 参数，审题必须先核对形参顺序而非死背字母。",
+      "questionIds": [
+        "q-0692",
+        "q-0723"
+      ]
+    },
+    {
+      "id": "sib_rec_gcd_variants",
+      "conceptId": "u_rec_linear",
+      "title": "欧几里得 GCD 三变体：含 0 递归双空 / 正整数递归单空 / 循环函数",
+      "comparisonFocus": "练习09 9-14 用 a==0||b==0 返回 a+b 兼容输入含 0，练习10 9-15 先算 r=a%b 判 r==0 返回 b（假定正整数），作业04 6-4 则用迭代循环实现同款辗转相除。",
+      "questionIds": [
+        "q-0534",
+        "q-0664",
+        "q-0239"
+      ]
+    },
+    {
+      "id": "sib_rec_linear_trace",
+      "conceptId": "u_rec_linear",
+      "title": "线性递归步长与收敛方向追踪四连（-1 求和 / -2 双阶乘 / +1 死递归）",
+      "comparisonFocus": "对比步长 -1 累加（f(4)=10、f(3)=6）、步长 -2 奇数双阶乘（try(5)=5*3*1=15 非 120）以及缺少出口且向上发散 getSum(k+1) 导致栈溢出的死递归。",
+      "questionIds": [
+        "q-0687",
+        "q-0690",
+        "q-0688",
+        "q-0667"
+      ]
+    },
+    {
+      "id": "sib_struct_ptr_inc",
+      "conceptId": "u_struct_access",
+      "title": "结构体指针自增优先级三连：++p->str vs (*p)->str++ vs (++p)->x",
+      "comparisonFocus": "-> 优先级高于前缀 ++，故 ++p->str 自增成员指针 str、(++p)->x 先移动结构体指针 p，而 (*p)->str++ 因 *p 已是结构体变量而非指针直接报语法错误。",
+      "questionIds": [
+        "q-0610",
+        "q-0617",
+        "q-0629"
+      ]
+    },
+    {
+      "id": "sib_struct_scanf_addr",
+      "conceptId": "u_struct_access",
+      "title": "结构体 scanf 取地址四大典型错误对照",
+      "comparisonFocus": "四题分别暴露四种高频错法：整型成员漏 &（p->age）、结构体数组名漏下标（&std.name）、字符数组成员多加 &（&pup[0].name）以及 & 错写在 -> 右侧（p->&age）。",
+      "questionIds": [
+        "q-0611",
+        "q-0612",
+        "q-0622",
+        "q-0623"
+      ]
+    },
+    {
+      "id": "sib_struct_decl_syntax",
+      "conceptId": "u_struct_access",
+      "title": "结构体类型定义与变量声明语法坑三连（缺分号 vs 漏 struct）",
+      "comparisonFocus": "仅差一个分号（q-0619 结尾有 }; 通过 vs q-0630 漏分号编译报错）或关键字（q-0613 未使用 typedef 时不能省去 struct 直接写 student s;）。",
+      "questionIds": [
+        "q-0619",
+        "q-0630",
+        "q-0613"
+      ]
+    },
+    {
+      "id": "sib_struct_array_labs",
+      "conceptId": "u_struct_access",
+      "title": "结构体数组上机四连（小测必考原型：极值 / 排序 / 均值 / 总分）",
+      "comparisonFocus": "同属结构体数组模板但细节递进：q-0645 带空格书名须 getchar() 吃回车，q-0646 排序可直接结构体整体交换，q-0648 须二次遍历且整数乘积判均分，q-0649 打擂台初值必设 -1。",
+      "questionIds": [
+        "q-0645",
+        "q-0646",
+        "q-0648",
+        "q-0649"
+      ]
+    },
+    {
+      "id": "sib_struct_mem_vs_union",
+      "conceptId": "u_union_enum_align",
+      "title": "结构体内存空间、成员驻留 vs 共用体 union 与 sizeof 计算四连",
+      "comparisonFocus": "结构体所有成员各占独立内存并全程驻留（区别于共用体 union 只占最大成员空间），实际 sizeof 需结合对齐计算（double 8 + char[24] 24 = 32），同型指针相减得元素个数。",
+      "questionIds": [
+        "q-0597",
+        "q-0625",
+        "q-0627",
+        "q-0642"
+      ]
+    },
+    {
+      "id": "sib_ident_octal_char_const",
+      "conceptId": "u_ident_const",
+      "title": "八进制非法数 029、转义 '\\66' 与字符/字符串常量辨析四连",
+      "comparisonFocus": "前导 0 表示八进制故 029 含数字 9 非法；'\\66' 按八进制解析为十进制 54 而非 ASCII 66('B')；单引号是单字符（含转义 '\\t'），双引号 \"a\" 含 '\\0' 绝不等价 'a'。",
+      "questionIds": [
+        "q-0287",
+        "q-0271",
+        "q-0069",
+        "q-0386"
+      ]
+    },
+    {
+      "id": "sib_rel_chain_trap",
+      "conceptId": "u_logic_rel",
+      "title": "关系运算符左结合连写陷阱三连：8>6>3 vs 5>3>1 vs x>=y>=z",
+      "comparisonFocus": "关系运算符左结合且结果仅为 0 或 1，因此 8>6>3 变成 1>3 得 0、5>3>1 变成 1>1 得 0，数学连不等式 x≥y≥z 必须拆成 (x>=y)&&(y>=z)。",
+      "questionIds": [
+        "q-0059",
+        "q-0281",
+        "q-0056"
+      ]
+    },
+    {
+      "id": "sib_logic_not_equiv",
+      "conceptId": "u_logic_rel",
+      "title": "逻辑非 !x 等价性陷阱：!x 等价 x==0（绝非 x!=1）",
+      "comparisonFocus": "C 语言仅 0 为假、所有非零数皆为真，所以 !x 严格等价于 x==0（T）而绝非 x!=1（F），判断 a 不等于 0 直接写 if(a) 即可。",
+      "questionIds": [
+        "q-0249",
+        "q-0263",
+        "q-0075"
+      ]
+    },
+    {
+      "id": "sib_int_div_vs_float",
+      "conceptId": "u_prec_div_assign",
+      "title": "整除截断 1/k vs 浮点除法 1.0/k vs x=10/4 四连对照",
+      "comparisonFocus": "是否整除只看 / 两侧操作数类型而非左值类型：int 间 1/n（|n|>1）恒为 0、x=10/4 先整除得 2 再转浮点 2.0，仅当一侧写成浮点 1.0/k 才保留小数。",
+      "questionIds": [
+        "q-0255",
+        "q-0268",
+        "q-0269",
+        "q-0282"
+      ]
+    },
+    {
+      "id": "sib_scanf_format_trap",
+      "conceptId": "u_types_io",
+      "title": "scanf 格式符 %lf/%f 与非空白格式字符精确匹配四连",
+      "comparisonFocus": "scanf 读 double 必须用 %lf（误写 %f 读入错值，printf 则 %f/%lf 均可），且格式串中任何非空白字面字符（如 X=、a=、逗号）在输入时必须原样匹配键入。",
+      "questionIds": [
+        "q-0030",
+        "q-0032",
+        "q-0070",
+        "q-0071"
+      ]
+    },
+    {
+      "id": "sib_if_assign_dangling",
+      "conceptId": "u_if_ternary",
+      "title": "if(x=0) 赋值误用、悬空 else 就近配对与 if(x++>5) 后置自增",
+      "comparisonFocus": "三大 if 高频暗坑：if(x=0) 把赋值当相等恒走 else；else 永远忽略缩进配对前面最近的未配对 if；if(x++>5) 用旧值 5 判假后 x 已变成 6 再进 else。",
+      "questionIds": [
+        "q-0104",
+        "q-0077",
+        "q-0111",
+        "q-0123"
+      ]
+    },
+    {
+      "id": "sib_switch_fallthrough",
+      "conceptId": "u_switch_fall",
+      "title": "switch 缺 break 穿透、嵌套 switch 与 default 位置陷阱四连",
+      "comparisonFocus": "单层 case 缺 break 会一路穿透后续 case 与 default；嵌套 switch 的内层 break 只跳内层不跳外层（q-0119）；default 若夹在中间且无 break 也会被上方空 case 穿透命中（q-0125）。",
+      "questionIds": [
+        "q-0115",
+        "q-0119",
+        "q-0120",
+        "q-0125"
+      ]
+    },
+    {
+      "id": "sib_while_pi_boundary",
+      "conceptId": "u_loops_exit",
+      "title": "格里高利级数 while 退出条件与最后入和项精度四连对照",
+      "comparisonFocus": "两处细微差异直接翻答案：条件 >= 退出时满足 <、条件 > 退出时满足 <=；循环内先算新项再累加会使最后一项 <0.0001 已被计入，先累加再算新项则最后入和项仍 >=0.0001。",
+      "questionIds": [
+        "q-0159",
+        "q-0160",
+        "q-0161",
+        "q-0162"
+      ]
+    },
+    {
+      "id": "sib_loop_infinite_and_exit",
+      "conceptId": "u_loops_exit",
+      "title": "死循环陷阱（缺更新 / 多余分号）与 while / do-while 退出终态四连",
+      "comparisonFocus": "循环体漏更新 i 或 while(i<=10); 多加分号会立即死循环；正常退出时要盯紧最后一次令条件为假的越界终态（while(i>3) i/=2 停在 2，do-while(i<15) 停在 17）。",
+      "questionIds": [
+        "q-0143",
+        "q-0144",
+        "q-0163",
+        "q-0164"
+      ]
+    },
+    {
+      "id": "sib_func_array_decay",
+      "conceptId": "u_func_pass",
+      "title": "数组形参退化为指针：sizeof(a) 双胞胎陷阱与实参元素修改四连",
+      "comparisonFocus": "数组名传参传递首地址（函数内 arr[0]=100 直接改写主调数组），且形参 int a[] 退化为 int*，导致函数内 sizeof(a) 恒为指针大小（4/8）而非数组总字节 40 或 80。",
+      "questionIds": [
+        "q-0730",
+        "q-0731",
+        "q-0221",
+        "q-0756"
+      ]
+    },
+    {
+      "id": "sib_static_persist_trace",
+      "conceptId": "u_scope_static",
+      "title": "static 静态局部变量跨次调用累计追踪四连",
+      "comparisonFocus": "static 局部变量只初始化一次（默认 0）并跨次保留状态；最险陷阱在 q-0703：static int i=0 首次 f(5) 结束后停在 6，二次调用 f(3) 因 6<=3 为假循环零次直接返回 0。",
+      "questionIds": [
+        "q-0701",
+        "q-0702",
+        "q-0703",
+        "q-0753"
+      ]
+    },
+    {
+      "id": "sib_block_global_shadow",
+      "conceptId": "u_scope_static",
+      "title": "块作用域遮蔽、块外未声明报错与全局/局部同名屏蔽四连",
+      "comparisonFocus": "内层 {} 重定义同名变量只在块内遮蔽外层且出块销毁（不改外层 k）；块内新建变量出块后访问编译报错（q-0709）；main 中局部 a 屏蔽全局 a，但其他函数仍读写全局 a（q-0715）。",
+      "questionIds": [
+        "q-0679",
+        "q-0680",
+        "q-0709",
+        "q-0715"
+      ]
+    },
+    {
+      "id": "sib_macros_paren_trap",
+      "conceptId": "u_macros_trap",
+      "title": "#define 纯文本替换缺括号展开陷阱四连（5*X / MULT / SQR）",
+      "comparisonFocus": "宏定义仅做机械文本展开不先算值：5*X 变 5*3+2=17、SQR(k+m) 变 3+2*3+2=11；唯有参数与整体全加双层括号 ((x)*(x)) 才能在除法复合赋值中按预期求值。",
+      "questionIds": [
+        "q-0001",
+        "q-0004",
+        "q-0006",
+        "q-0007"
+      ]
+    },
+    {
+      "id": "sib_arr1d_bsearch_variants",
+      "conceptId": "u_arr1d_algo",
+      "title": "二分查找上机四变体（填空 / 指针函数 / 防溢出中点 / 打印查找过程）",
+      "comparisonFocus": "核心均是闭区间 low<=high 与 mid±1 收缩，但 q-0355 须初始化 pos=-1，q-0441 用指针形参 int *p，q-0533 用 left+(right-left)/2 防溢出，q-0310 须先检验严格递增。",
+      "questionIds": [
+        "q-0355",
+        "q-0441",
+        "q-0533",
+        "q-0310"
+      ]
+    },
+    {
+      "id": "sib_arr1d_sort_variants",
+      "conceptId": "u_arr1d_algo",
+      "title": "经典排序上机四变体（选择法降序 / 冒泡函数 / 区间冒泡 / 指针冒泡）",
+      "comparisonFocus": "对比选择法与冒泡法内外层边界（冒泡第 i 轮内层 j<n-i）；q-0537 巧用指针偏移 sort(a+m, n) 只排子区间，q-0587 要求指针接口 bubbleSort(int *p, int c) 且行末带空格。",
+      "questionIds": [
+        "q-0354",
+        "q-0440",
+        "q-0537",
+        "q-0587"
+      ]
+    },
+    {
+      "id": "sib_arr2d_row_major_col",
+      "conceptId": "u_arr2d_spiral",
+      "title": "二维数组行优先存储顺序、初始化省维与函数形参列宽规则四连",
+      "comparisonFocus": "二维数组在内存中严格按行优先连续展开（先第 0 行再第 1 行，非按列存放），因此初始化与函数形参均只能省略行数、绝不可省略列宽（int arr[][4] 合法，int arr[][] 非法）。",
+      "questionIds": [
+        "q-0375",
+        "q-0382",
+        "q-0383",
+        "q-0724"
+      ]
+    },
+    {
+      "id": "sib_strlen_sizeof_nul_esc",
+      "conceptId": "u_strings_nul",
+      "title": "内嵌 '\\0' 与八进制转义的 strlen vs sizeof 斩杀线四连",
+      "comparisonFocus": "strlen 遇首个 '\\0'（含 '\\000'）即停且不计 '\\0'，sizeof 计入整个数组（含内嵌 '\\0' 后残余字符及末尾隐式 '\\0'）；q-0580 另叠加 \\63='3' 与 \\0 遇 '8' 终止的双重转义坑。",
+      "questionIds": [
+        "q-0390",
+        "q-0419",
+        "q-0571",
+        "q-0580"
+      ]
+    },
+    {
+      "id": "sib_str_palindrome_pair",
+      "conceptId": "u_strings_nul",
+      "title": "回文判定双形态对照：去前后空格双指针填空 vs 纯函数实现",
+      "comparisonFocus": "同用首尾双指针向中间夹逼比对字符：作业08 5-2 须先跳过首尾空格（注意全空格时 q-- 越界隐患），作业08 6-4 直接判定整串并须防范空串导致右指针下溢。",
+      "questionIds": [
+        "q-0512",
+        "q-0519"
+      ]
+    }
+  ],
+  "quizLabTracks": [
+    {
+      "id": "track_struct",
+      "title": "结构体上机专项",
+      "shortTitle": "结构体",
+      "accent": "forest",
+      "examHint": "12/23 小测上机必考 1 题（极易考结构体数组极值或排序，严防换行符吃空行）",
+      "topTraps": [
+        "scanf 与整行输入混用导致吞空行（应先清空当前行换行符再 fgets）",
+        "打擂台求极值初值写错，或遗漏并列处理规则",
+        "排序只交换关键字字段导致其余字段错位（同类型 struct 应直接整体交换）"
+      ],
+      "archetypes": [
+        {
+          "name": "结构体值返回与指针数组遍历",
+          "pattern": "函数返回 struct（复数积/和），指针 p++ 扫描结构体数组统计等级",
+          "questionIds": [
+            "q-0643",
+            "q-0644",
+            "q-0129"
+          ]
+        },
+        {
+          "name": "结构体数组扫描、均值与极值",
+          "pattern": "多字段结构体读入（带空格书名先清换行）、二次遍历与打擂台",
+          "questionIds": [
+            "q-0647",
+            "q-0648",
+            "q-0649",
+            "q-0645"
+          ]
+        },
+        {
+          "name": "结构体数组按关键字排序",
+          "pattern": "按生日/成绩排序，同类型 struct 直接整体赋值交换",
+          "questionIds": [
+            "q-0646"
+          ]
+        }
+      ],
+      "questionIds": [
+        "q-0643",
+        "q-0644",
+        "q-0129",
+        "q-0647",
+        "q-0648",
+        "q-0649",
+        "q-0645",
+        "q-0646"
+      ]
+    },
+    {
+      "id": "track_recursion",
+      "title": "递归函数上机专项",
+      "shortTitle": "递归函数",
+      "accent": "amber",
+      "examHint": "12/23 小测上机必考 1 题（以函数题为主，务必核查基准出口与返回类型）",
+      "topTraps": [
+        "遗漏 n=0 或 n=1 基准出口，或参数未朝出口单调收敛",
+        "递归分支漏写 return、误用整数除法或返回类型溢出",
+        "递归前后打印顺序写反，或未核对原题分段公式（如 PTA P(n,x) 不含 *x）"
+      ],
+      "archetypes": [
+        {
+          "name": "基础线性递推与 GCD",
+          "pattern": "基准条件 + 递减度量（求和、阶乘、线性幂、欧几里得余数、积分/弹药）",
+          "questionIds": [
+            "q-0716",
+            "q-0717",
+            "q-0718",
+            "q-0534",
+            "q-0664",
+            "q-0767",
+            "q-0769"
+          ]
+        },
+        {
+          "name": "调用栈回溯输出",
+          "pattern": "先递归拆高位、弹栈时再打印低位（十进制转二进制、整数转字符串）",
+          "questionIds": [
+            "q-0722",
+            "q-0665"
+          ]
+        },
+        {
+          "name": "多分支递推与双出口",
+          "pattern": "Fibonacci 双版本、PTA P(n,x)、Ackermann(m,n)、汉诺塔、士兵报数",
+          "questionIds": [
+            "q-0720",
+            "q-0766",
+            "q-0721",
+            "q-0719",
+            "q-0723",
+            "q-0768"
+          ]
+        }
+      ],
+      "questionIds": [
+        "q-0716",
+        "q-0717",
+        "q-0718",
+        "q-0534",
+        "q-0664",
+        "q-0767",
+        "q-0769",
+        "q-0722",
+        "q-0665",
+        "q-0720",
+        "q-0766",
+        "q-0721",
+        "q-0719",
+        "q-0723",
+        "q-0768"
+      ]
+    },
+    {
+      "id": "track_pointer",
+      "title": "指针上机专项",
+      "shortTitle": "指针",
+      "accent": "cobalt",
+      "examHint": "12/23 小测上机必考 1 题（多为函数题或指针操作编程题，核查 *p 写回与 '\\0'）",
+      "topTraps": [
+        "只修改形参指针副本而没有通过 *p 写回主调变量（或忽略 a==b 同址别名）",
+        "混淆 *p++ 与 (*p)++，或在闭区间遍历中漏写 p <= to / 越界解引用",
+        "字符指针复制后忘记补写 '\\0' 结束符，或破坏了需要返回的首地址"
+      ],
+      "archetypes": [
+        {
+          "name": "指针形参回写与区间统计",
+          "pattern": "通过 int *pa, int *pb 写回交换结果或一次回传区间极值",
+          "questionIds": [
+            "q-0511",
+            "q-0518",
+            "q-0585",
+            "q-0586",
+            "q-0584"
+          ]
+        },
+        {
+          "name": "指针原地逆置、排序与行指针",
+          "pattern": "用 *(p+i) 与双指针 left/right 完成翻转、冒泡与二维行最大值",
+          "questionIds": [
+            "q-0588",
+            "q-0587",
+            "q-0436"
+          ]
+        },
+        {
+          "name": "字符指针切片、连接、回文与加密",
+          "pattern": "移动 char *p 定位起止位，注意越界空串与 '\\0' 封尾",
+          "questionIds": [
+            "q-0516",
+            "q-0517",
+            "q-0519",
+            "q-0520",
+            "q-0663",
+            "q-0666"
+          ]
+        }
+      ],
+      "questionIds": [
+        "q-0511",
+        "q-0518",
+        "q-0585",
+        "q-0586",
+        "q-0584",
+        "q-0588",
+        "q-0587",
+        "q-0436",
+        "q-0516",
+        "q-0517",
+        "q-0519",
+        "q-0520",
+        "q-0663",
+        "q-0666"
+      ]
+    }
+  ],
+  "duplicateGroups": [
+    {
+      "canonicalId": "q-0202",
+      "ids": [
+        "q-0202",
+        "q-0019"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0202",
+          "setKey": "作业04",
+          "label": "1-17"
+        },
+        {
+          "id": "q-0019",
+          "setKey": "作业01",
+          "label": "1-9"
+        }
+      ],
+      "type": "tf",
+      "preview": "C语言程序不区分大小写。 ~"
+    },
+    {
+      "canonicalId": "q-0249",
+      "ids": [
+        "q-0249",
+        "q-0020"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0249",
+          "setKey": "作业05",
+          "label": "1-4"
+        },
+        {
+          "id": "q-0020",
+          "setKey": "作业01",
+          "label": "1-10"
+        }
+      ],
+      "type": "tf",
+      "preview": "表达式` (x == 0) `与表达式` (!x) `等价。"
+    },
+    {
+      "canonicalId": "q-0021",
+      "ids": [
+        "q-0021",
+        "q-0254"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0021",
+          "setKey": "作业01",
+          "label": "1-11"
+        },
+        {
+          "id": "q-0254",
+          "setKey": "作业05",
+          "label": "1-9"
+        }
+      ],
+      "type": "tf",
+      "preview": "若变量定义为`double x;`，则`x % 2`是符合C语言语法的表达式。"
+    },
+    {
+      "canonicalId": "q-0256",
+      "ids": [
+        "q-0256",
+        "q-0022"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0256",
+          "setKey": "作业05",
+          "label": "1-11"
+        },
+        {
+          "id": "q-0022",
+          "setKey": "作业01",
+          "label": "1-12"
+        }
+      ],
+      "type": "tf",
+      "preview": "若变量定义为`int x, y;` ，则`x + y = 22`是符合C语言语法的表达式。"
+    },
+    {
+      "canonicalId": "q-0023",
+      "ids": [
+        "q-0023",
+        "q-0258"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0023",
+          "setKey": "作业01",
+          "label": "1-13"
+        },
+        {
+          "id": "q-0258",
+          "setKey": "作业05",
+          "label": "1-13"
+        }
+      ],
+      "type": "tf",
+      "preview": "C程序中，用一对大括号{}括起来的多条语句称为复合语句，复合语句在语法上被认为是一条语句。"
+    },
+    {
+      "canonicalId": "q-0024",
+      "ids": [
+        "q-0024",
+        "q-0259"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0024",
+          "setKey": "作业01",
+          "label": "1-14"
+        },
+        {
+          "id": "q-0259",
+          "setKey": "作业05",
+          "label": "1-14"
+        }
+      ],
+      "type": "tf",
+      "preview": "在C语言中，仅由一个分号（;）构成的语句称为空语句，它什么也不做。"
+    },
+    {
+      "canonicalId": "q-0262",
+      "ids": [
+        "q-0262",
+        "q-0025"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0262",
+          "setKey": "作业05",
+          "label": "1-17"
+        },
+        {
+          "id": "q-0025",
+          "setKey": "作业01",
+          "label": "1-15"
+        }
+      ],
+      "type": "tf",
+      "preview": "以下C语言表达式的值为“真”。   ``` 'D' - 'A' == 'd' - 'a' ```"
+    },
+    {
+      "canonicalId": "q-0266",
+      "ids": [
+        "q-0266",
+        "q-0026"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0266",
+          "setKey": "作业05",
+          "label": "1-21"
+        },
+        {
+          "id": "q-0026",
+          "setKey": "作业01",
+          "label": "1-16"
+        }
+      ],
+      "type": "tf",
+      "preview": "与float型数据相比，double型数据的精度高，取值范围大。"
+    },
+    {
+      "canonicalId": "q-0027",
+      "ids": [
+        "q-0027",
+        "q-0270"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0027",
+          "setKey": "作业01",
+          "label": "1-17"
+        },
+        {
+          "id": "q-0270",
+          "setKey": "作业05",
+          "label": "1-25"
+        }
+      ],
+      "type": "tf",
+      "preview": "运行包含以下代码段的程序将可能进入死循环。   ```{c} int i = 1； while(i>0){ i++; printf(\"%d \","
+    },
+    {
+      "canonicalId": "q-0274",
+      "ids": [
+        "q-0274",
+        "q-0028"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0274",
+          "setKey": "作业05",
+          "label": "1-29"
+        },
+        {
+          "id": "q-0028",
+          "setKey": "作业01",
+          "label": "1-18"
+        }
+      ],
+      "type": "tf",
+      "preview": "在C语言中，单精度的浮点类型用double表示。"
+    },
+    {
+      "canonicalId": "q-0275",
+      "ids": [
+        "q-0275",
+        "q-0029"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0275",
+          "setKey": "作业05",
+          "label": "1-30"
+        },
+        {
+          "id": "q-0029",
+          "setKey": "作业01",
+          "label": "1-19"
+        }
+      ],
+      "type": "tf",
+      "preview": "C语言标识符中，大小写字母是有区别的。"
+    },
+    {
+      "canonicalId": "q-0138",
+      "ids": [
+        "q-0138",
+        "q-0038"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0138",
+          "setKey": "作业03",
+          "label": "1-1"
+        },
+        {
+          "id": "q-0038",
+          "setKey": "作业01",
+          "label": "1-28"
+        }
+      ],
+      "type": "tf",
+      "preview": "continue 不是结束本次循环，而是终止整个循环的执行。"
+    },
+    {
+      "canonicalId": "q-0276",
+      "ids": [
+        "q-0276",
+        "q-0046"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0276",
+          "setKey": "作业05",
+          "label": "2-1"
+        },
+        {
+          "id": "q-0046",
+          "setKey": "作业01",
+          "label": "2-1"
+        }
+      ],
+      "type": "single",
+      "preview": "C 语言程序中可以对程序进行注释，注释部分必须用什么符号括起来？"
+    },
+    {
+      "canonicalId": "q-0047",
+      "ids": [
+        "q-0047",
+        "q-0277"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0047",
+          "setKey": "作业01",
+          "label": "2-2"
+        },
+        {
+          "id": "q-0277",
+          "setKey": "作业05",
+          "label": "2-2"
+        }
+      ],
+      "type": "single",
+      "preview": "下列运算符中，优先级最低的是____。"
+    },
+    {
+      "canonicalId": "q-0279",
+      "ids": [
+        "q-0279",
+        "q-0049"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0279",
+          "setKey": "作业05",
+          "label": "2-4"
+        },
+        {
+          "id": "q-0049",
+          "setKey": "作业01",
+          "label": "2-4"
+        }
+      ],
+      "type": "single",
+      "preview": "表达式______的值是0。"
+    },
+    {
+      "canonicalId": "q-0051",
+      "ids": [
+        "q-0051",
+        "q-0280"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0051",
+          "setKey": "作业01",
+          "label": "2-6"
+        },
+        {
+          "id": "q-0280",
+          "setKey": "作业05",
+          "label": "2-5"
+        }
+      ],
+      "type": "single",
+      "preview": "若变量已正确定义并赋值，符合C语言语法的表达式是  __."
+    },
+    {
+      "canonicalId": "q-0281",
+      "ids": [
+        "q-0281",
+        "q-0052"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0281",
+          "setKey": "作业05",
+          "label": "2-6"
+        },
+        {
+          "id": "q-0052",
+          "setKey": "作业01",
+          "label": "2-7"
+        }
+      ],
+      "type": "single",
+      "preview": "表达式`5>3>1`值是__."
+    },
+    {
+      "canonicalId": "q-0282",
+      "ids": [
+        "q-0282",
+        "q-0053"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0282",
+          "setKey": "作业05",
+          "label": "2-7"
+        },
+        {
+          "id": "q-0053",
+          "setKey": "作业01",
+          "label": "2-8"
+        }
+      ],
+      "type": "single",
+      "preview": "若`x`为浮点型，则表达式`x=10/4`为（  ）。"
+    },
+    {
+      "canonicalId": "q-0054",
+      "ids": [
+        "q-0054",
+        "q-0283"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0054",
+          "setKey": "作业01",
+          "label": "2-9"
+        },
+        {
+          "id": "q-0283",
+          "setKey": "作业05",
+          "label": "2-8"
+        }
+      ],
+      "type": "single",
+      "preview": "下列选项中用于判断`ch`是否是字符的表达式是（  ）。"
+    },
+    {
+      "canonicalId": "q-0055",
+      "ids": [
+        "q-0055",
+        "q-0284"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0055",
+          "setKey": "作业01",
+          "label": "2-10"
+        },
+        {
+          "id": "q-0284",
+          "setKey": "作业05",
+          "label": "2-9"
+        }
+      ],
+      "type": "single",
+      "preview": "以下标识符中，不合法的是（ ）。"
+    },
+    {
+      "canonicalId": "q-0056",
+      "ids": [
+        "q-0056",
+        "q-0285"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0056",
+          "setKey": "作业01",
+          "label": "2-11"
+        },
+        {
+          "id": "q-0285",
+          "setKey": "作业05",
+          "label": "2-10"
+        }
+      ],
+      "type": "single",
+      "preview": "为表示关系`x≥y≥z`，应使用C语言表达式（ ）。"
+    },
+    {
+      "canonicalId": "q-0286",
+      "ids": [
+        "q-0286",
+        "q-0057"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0286",
+          "setKey": "作业05",
+          "label": "2-11"
+        },
+        {
+          "id": "q-0057",
+          "setKey": "作业01",
+          "label": "2-12"
+        }
+      ],
+      "type": "single",
+      "preview": "在C语言中,要求运算数必须是整型的运算符是（ ）。"
+    },
+    {
+      "canonicalId": "q-0287",
+      "ids": [
+        "q-0287",
+        "q-0058"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0287",
+          "setKey": "作业05",
+          "label": "2-12"
+        },
+        {
+          "id": "q-0058",
+          "setKey": "作业01",
+          "label": "2-13"
+        }
+      ],
+      "type": "single",
+      "preview": "在C语言中，数字029是一个（     ）。"
+    },
+    {
+      "canonicalId": "q-0059",
+      "ids": [
+        "q-0059",
+        "q-0288"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0059",
+          "setKey": "作业01",
+          "label": "2-14"
+        },
+        {
+          "id": "q-0288",
+          "setKey": "作业05",
+          "label": "2-13"
+        }
+      ],
+      "type": "single",
+      "preview": "表达式8>6>3值是（     ）。"
+    },
+    {
+      "canonicalId": "q-0060",
+      "ids": [
+        "q-0060",
+        "q-0290"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0060",
+          "setKey": "作业01",
+          "label": "2-15"
+        },
+        {
+          "id": "q-0290",
+          "setKey": "作业05",
+          "label": "2-15"
+        }
+      ],
+      "type": "single",
+      "preview": "若`a`为`int`类型，且其值为3，则执行完表达式`a+= a-= a*a`后，`a`的值是__。"
+    },
+    {
+      "canonicalId": "q-0291",
+      "ids": [
+        "q-0291",
+        "q-0061"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0291",
+          "setKey": "作业05",
+          "label": "2-16"
+        },
+        {
+          "id": "q-0061",
+          "setKey": "作业01",
+          "label": "2-16"
+        }
+      ],
+      "type": "single",
+      "preview": "按照标识符的要求，（ ）不能组成标识符。"
+    },
+    {
+      "canonicalId": "q-0062",
+      "ids": [
+        "q-0062",
+        "q-0292"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0062",
+          "setKey": "作业01",
+          "label": "2-17"
+        },
+        {
+          "id": "q-0292",
+          "setKey": "作业05",
+          "label": "2-17"
+        }
+      ],
+      "type": "single",
+      "preview": "如果变量 `x`、`y` 已经正确定义，下列哪个选项的语句**不能**正确将`x`、`y`的值进行交换？"
+    },
+    {
+      "canonicalId": "q-0063",
+      "ids": [
+        "q-0063",
+        "q-0293"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0063",
+          "setKey": "作业01",
+          "label": "2-18"
+        },
+        {
+          "id": "q-0293",
+          "setKey": "作业05",
+          "label": "2-18"
+        }
+      ],
+      "type": "single",
+      "preview": "逻辑运算符两侧运算对象的数据类型（ ）。"
+    },
+    {
+      "canonicalId": "q-0295",
+      "ids": [
+        "q-0295",
+        "q-0064",
+        "q-0078"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0295",
+          "setKey": "作业05",
+          "label": "2-20"
+        },
+        {
+          "id": "q-0064",
+          "setKey": "作业01",
+          "label": "2-19"
+        },
+        {
+          "id": "q-0078",
+          "setKey": "作业01",
+          "label": "2-33"
+        }
+      ],
+      "type": "single",
+      "preview": "能正确表示逻辑关系\"a≥10 或 a≤0\"的C语言表达式是（）。"
+    },
+    {
+      "canonicalId": "q-0135",
+      "ids": [
+        "q-0135",
+        "q-0132"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0135",
+          "setKey": "练习03",
+          "label": "7-3"
+        },
+        {
+          "id": "q-0132",
+          "setKey": "作业02",
+          "label": "7-3"
+        }
+      ],
+      "type": "coding",
+      "preview": "![sm.jpg](/images/61953f88-d2e9-4784-add8-0dd51f84aba9.jpg.png)  在古老的红绿灯"
+    },
+    {
+      "canonicalId": "q-0699",
+      "ids": [
+        "q-0699",
+        "q-0215"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0699",
+          "setKey": "作业11",
+          "label": "2-13"
+        },
+        {
+          "id": "q-0215",
+          "setKey": "作业04",
+          "label": "2-11"
+        }
+      ],
+      "type": "single",
+      "preview": "执行下面程序，正确的输出是（）。  ```c int x = 5, y = 7; void swap ( ) {       int z ;  "
+    },
+    {
+      "canonicalId": "q-0240",
+      "ids": [
+        "q-0240",
+        "q-0236"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0240",
+          "setKey": "练习05",
+          "label": "6-1"
+        },
+        {
+          "id": "q-0236",
+          "setKey": "作业04",
+          "label": "6-1"
+        }
+      ],
+      "type": "function",
+      "preview": "本题要求实现一个计算m~n（m<n）之间所有整数的和的简单函数。"
+    },
+    {
+      "canonicalId": "q-0238",
+      "ids": [
+        "q-0238",
+        "q-0241"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0238",
+          "setKey": "作业04",
+          "label": "6-3"
+        },
+        {
+          "id": "q-0241",
+          "setKey": "练习05",
+          "label": "6-2"
+        }
+      ],
+      "type": "function",
+      "preview": "本题要求实现一个判断素数的简单函数、以及利用该函数计算给定区间内素数和的函数。  素数就是只能被1和自身整除的正整数。注意：1不是素数，2是素数"
+    },
+    {
+      "canonicalId": "q-0335",
+      "ids": [
+        "q-0335",
+        "q-0405"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0335",
+          "setKey": "作业06",
+          "label": "2-1"
+        },
+        {
+          "id": "q-0405",
+          "setKey": "作业07",
+          "label": "2-11"
+        }
+      ],
+      "type": "single",
+      "preview": "数组定义为 `int a[3][2]={1, 2, 3, 4, 5, 6}`，数组元素（ ）的值为6。"
+    },
+    {
+      "canonicalId": "q-0336",
+      "ids": [
+        "q-0336",
+        "q-0417"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0336",
+          "setKey": "作业06",
+          "label": "2-2"
+        },
+        {
+          "id": "q-0417",
+          "setKey": "作业07",
+          "label": "2-23"
+        }
+      ],
+      "type": "single",
+      "preview": "以下定义语句中不正确的是__。"
+    },
+    {
+      "canonicalId": "q-0458",
+      "ids": [
+        "q-0458",
+        "q-0539",
+        "q-0365"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0458",
+          "setKey": "作业08",
+          "label": "1-6"
+        },
+        {
+          "id": "q-0539",
+          "setKey": "作业09",
+          "label": "1-1"
+        },
+        {
+          "id": "q-0365",
+          "setKey": "作业07",
+          "label": "1-1"
+        }
+      ],
+      "type": "tf",
+      "preview": "可以用一个指针变量指向一个函数，然后通过该指针变量调用此函数。"
+    },
+    {
+      "canonicalId": "q-0540",
+      "ids": [
+        "q-0540",
+        "q-0594",
+        "q-0366"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0540",
+          "setKey": "作业09",
+          "label": "1-2"
+        },
+        {
+          "id": "q-0594",
+          "setKey": "作业10",
+          "label": "1-5"
+        },
+        {
+          "id": "q-0366",
+          "setKey": "作业07",
+          "label": "1-2"
+        }
+      ],
+      "type": "tf",
+      "preview": "指向结构体变量的指针可以作函数参数，实现传址调用。"
+    },
+    {
+      "canonicalId": "q-0542",
+      "ids": [
+        "q-0542",
+        "q-0367"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0542",
+          "setKey": "作业09",
+          "label": "1-4"
+        },
+        {
+          "id": "q-0367",
+          "setKey": "作业07",
+          "label": "1-3"
+        }
+      ],
+      "type": "tf",
+      "preview": "只要将多个指针作为函数的参数，函数就一定会返回多个值。"
+    },
+    {
+      "canonicalId": "q-0543",
+      "ids": [
+        "q-0543",
+        "q-0368"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0543",
+          "setKey": "作业09",
+          "label": "1-5"
+        },
+        {
+          "id": "q-0368",
+          "setKey": "作业07",
+          "label": "1-4"
+        }
+      ],
+      "type": "tf",
+      "preview": "字符串常量在内存中的存放位置由系统自动安排。"
+    },
+    {
+      "canonicalId": "q-0544",
+      "ids": [
+        "q-0544",
+        "q-0369"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0544",
+          "setKey": "作业09",
+          "label": "1-6"
+        },
+        {
+          "id": "q-0369",
+          "setKey": "作业07",
+          "label": "1-5"
+        }
+      ],
+      "type": "tf",
+      "preview": "语句 int *p[5]; 定义了一个指针数组p，用于指向一个有5个元素的数组。"
+    },
+    {
+      "canonicalId": "q-0546",
+      "ids": [
+        "q-0546",
+        "q-0370"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0546",
+          "setKey": "作业09",
+          "label": "1-8"
+        },
+        {
+          "id": "q-0370",
+          "setKey": "作业07",
+          "label": "1-6"
+        }
+      ],
+      "type": "tf",
+      "preview": "定义一个指针数组并初始化赋值若干个字符串常量，则指针数组并不存放这些字符串，而仅仅指向各个字符串。"
+    },
+    {
+      "canonicalId": "q-0549",
+      "ids": [
+        "q-0549",
+        "q-0371"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0549",
+          "setKey": "作业09",
+          "label": "1-11"
+        },
+        {
+          "id": "q-0371",
+          "setKey": "作业07",
+          "label": "1-7"
+        }
+      ],
+      "type": "tf",
+      "preview": "语句int *p;和printf(\"%d\",*p);中的*p含义相同。"
+    },
+    {
+      "canonicalId": "q-0552",
+      "ids": [
+        "q-0552",
+        "q-0373"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0552",
+          "setKey": "作业09",
+          "label": "1-14"
+        },
+        {
+          "id": "q-0373",
+          "setKey": "作业07",
+          "label": "1-9"
+        }
+      ],
+      "type": "tf",
+      "preview": "对于定义int a[5],*p=a;后，*(p+1)和*(a+1)的值是相同的。"
+    },
+    {
+      "canonicalId": "q-0556",
+      "ids": [
+        "q-0556",
+        "q-0374"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0556",
+          "setKey": "作业09",
+          "label": "1-18"
+        },
+        {
+          "id": "q-0374",
+          "setKey": "作业07",
+          "label": "1-10"
+        }
+      ],
+      "type": "tf",
+      "preview": "专门存放地址的变量，称为指针变量。"
+    },
+    {
+      "canonicalId": "q-0471",
+      "ids": [
+        "q-0471",
+        "q-0387"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0471",
+          "setKey": "作业08",
+          "label": "1-19"
+        },
+        {
+          "id": "q-0387",
+          "setKey": "作业07",
+          "label": "1-23"
+        }
+      ],
+      "type": "tf",
+      "preview": "调用strcmp函数比较字符串大小时，通常较长的字符串会较大。"
+    },
+    {
+      "canonicalId": "q-0395",
+      "ids": [
+        "q-0395",
+        "q-0486",
+        "q-0560"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0395",
+          "setKey": "作业07",
+          "label": "2-1"
+        },
+        {
+          "id": "q-0486",
+          "setKey": "作业08",
+          "label": "2-14"
+        },
+        {
+          "id": "q-0560",
+          "setKey": "作业09",
+          "label": "2-1"
+        }
+      ],
+      "type": "single",
+      "preview": "以下选项中，对基本类型相同的指针变量不能进行运算的运算符是（）。"
+    },
+    {
+      "canonicalId": "q-0489",
+      "ids": [
+        "q-0489",
+        "q-0561",
+        "q-0616",
+        "q-0396"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0489",
+          "setKey": "作业08",
+          "label": "2-17"
+        },
+        {
+          "id": "q-0561",
+          "setKey": "作业09",
+          "label": "2-2"
+        },
+        {
+          "id": "q-0616",
+          "setKey": "作业10",
+          "label": "2-7"
+        },
+        {
+          "id": "q-0396",
+          "setKey": "作业07",
+          "label": "2-2"
+        }
+      ],
+      "type": "single",
+      "preview": "设有如下定义，则对data中的a成员的正确引用是（）。  ```c struct sk{ int a; float b; } data, *p="
+    },
+    {
+      "canonicalId": "q-0490",
+      "ids": [
+        "q-0490",
+        "q-0562",
+        "q-0397"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0490",
+          "setKey": "作业08",
+          "label": "2-18"
+        },
+        {
+          "id": "q-0562",
+          "setKey": "作业09",
+          "label": "2-3"
+        },
+        {
+          "id": "q-0397",
+          "setKey": "作业07",
+          "label": "2-3"
+        }
+      ],
+      "type": "single",
+      "preview": "对于以下变量定义，正确的赋值是（）。  ```c int *p[3], a[3]; ```"
+    },
+    {
+      "canonicalId": "q-0491",
+      "ids": [
+        "q-0491",
+        "q-0563",
+        "q-0398"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0491",
+          "setKey": "作业08",
+          "label": "2-19"
+        },
+        {
+          "id": "q-0563",
+          "setKey": "作业09",
+          "label": "2-4"
+        },
+        {
+          "id": "q-0398",
+          "setKey": "作业07",
+          "label": "2-4"
+        }
+      ],
+      "type": "single",
+      "preview": "对a数组元素不正确的引用是 int a [ ]={ 0, 1, 2, 3, 4, 5, 6, 7, 8, 9}, * p=a, i; 其中0≤i"
+    },
+    {
+      "canonicalId": "q-0493",
+      "ids": [
+        "q-0493",
+        "q-0564",
+        "q-0399"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0493",
+          "setKey": "作业08",
+          "label": "2-21"
+        },
+        {
+          "id": "q-0564",
+          "setKey": "作业09",
+          "label": "2-5"
+        },
+        {
+          "id": "q-0399",
+          "setKey": "作业07",
+          "label": "2-5"
+        }
+      ],
+      "type": "single",
+      "preview": "下面程序的输出结果是(  )。  ```c # include <stdio.h> void fun (int *x, int *y) {   "
+    },
+    {
+      "canonicalId": "q-0494",
+      "ids": [
+        "q-0494",
+        "q-0565",
+        "q-0400"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0494",
+          "setKey": "作业08",
+          "label": "2-22"
+        },
+        {
+          "id": "q-0565",
+          "setKey": "作业09",
+          "label": "2-6"
+        },
+        {
+          "id": "q-0400",
+          "setKey": "作业07",
+          "label": "2-6"
+        }
+      ],
+      "type": "single",
+      "preview": "下列程序的输出结果是(      )。  ```c # include <stdio.h> int main(void) {     int a"
+    },
+    {
+      "canonicalId": "q-0495",
+      "ids": [
+        "q-0495",
+        "q-0566",
+        "q-0401"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0495",
+          "setKey": "作业08",
+          "label": "2-23"
+        },
+        {
+          "id": "q-0566",
+          "setKey": "作业09",
+          "label": "2-7"
+        },
+        {
+          "id": "q-0401",
+          "setKey": "作业07",
+          "label": "2-7"
+        }
+      ],
+      "type": "single",
+      "preview": "已有定义int k=2; int *ptr1, *ptr2; 且ptr1和ptr2均已指向变量k，下面不能正确执行的赋值语句是(  )。"
+    },
+    {
+      "canonicalId": "q-0496",
+      "ids": [
+        "q-0496",
+        "q-0567",
+        "q-0402"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0496",
+          "setKey": "作业08",
+          "label": "2-24"
+        },
+        {
+          "id": "q-0567",
+          "setKey": "作业09",
+          "label": "2-8"
+        },
+        {
+          "id": "q-0402",
+          "setKey": "作业07",
+          "label": "2-8"
+        }
+      ],
+      "type": "single",
+      "preview": "以下程序的运行结果是（  ）。  ```c #include <stdio.h> void sub(int x, int y, int *z) "
+    },
+    {
+      "canonicalId": "q-0500",
+      "ids": [
+        "q-0500",
+        "q-0568",
+        "q-0403"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0500",
+          "setKey": "作业08",
+          "label": "2-28"
+        },
+        {
+          "id": "q-0568",
+          "setKey": "作业09",
+          "label": "2-9"
+        },
+        {
+          "id": "q-0403",
+          "setKey": "作业07",
+          "label": "2-9"
+        }
+      ],
+      "type": "single",
+      "preview": "以下叙述错误的是（ ）。"
+    },
+    {
+      "canonicalId": "q-0501",
+      "ids": [
+        "q-0501",
+        "q-0404",
+        "q-0569"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0501",
+          "setKey": "作业08",
+          "label": "2-29"
+        },
+        {
+          "id": "q-0404",
+          "setKey": "作业07",
+          "label": "2-10"
+        },
+        {
+          "id": "q-0569",
+          "setKey": "作业09",
+          "label": "2-10"
+        }
+      ],
+      "type": "single",
+      "preview": "下列程序的执行结果是(   )。  ```c void fun ( int  *p ) { (*p)++; }  main(  )  { int"
+    },
+    {
+      "canonicalId": "q-0484",
+      "ids": [
+        "q-0484",
+        "q-0409"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0484",
+          "setKey": "作业08",
+          "label": "2-12"
+        },
+        {
+          "id": "q-0409",
+          "setKey": "作业07",
+          "label": "2-15"
+        }
+      ],
+      "type": "single",
+      "preview": "以下哪个定义中的p不是指针，请选择恰当的选项："
+    },
+    {
+      "canonicalId": "q-0482",
+      "ids": [
+        "q-0482",
+        "q-0418"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0482",
+          "setKey": "作业08",
+          "label": "2-10"
+        },
+        {
+          "id": "q-0418",
+          "setKey": "作业07",
+          "label": "2-24"
+        }
+      ],
+      "type": "single",
+      "preview": "假设scanf语句执行时输入ABCDE<回车>，能使puts(s)语句正确输出ABCDE字符串的程序段是__。"
+    },
+    {
+      "canonicalId": "q-0463",
+      "ids": [
+        "q-0463",
+        "q-0554"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0463",
+          "setKey": "作业08",
+          "label": "1-11"
+        },
+        {
+          "id": "q-0554",
+          "setKey": "作业09",
+          "label": "1-16"
+        }
+      ],
+      "type": "tf",
+      "preview": "不同类型的指针变量是可以直接相互赋值的。"
+    },
+    {
+      "canonicalId": "q-0474",
+      "ids": [
+        "q-0474",
+        "q-0477"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0474",
+          "setKey": "作业08",
+          "label": "2-2"
+        },
+        {
+          "id": "q-0477",
+          "setKey": "作业08",
+          "label": "2-5"
+        }
+      ],
+      "type": "single",
+      "preview": "若p1、p2都是整型指针，p1已经指向变量x，要使p2也指向x, ____是正确的。"
+    },
+    {
+      "canonicalId": "q-0628",
+      "ids": [
+        "q-0628",
+        "q-0498"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0628",
+          "setKey": "作业10",
+          "label": "2-19"
+        },
+        {
+          "id": "q-0498",
+          "setKey": "作业08",
+          "label": "2-26"
+        }
+      ],
+      "type": "single",
+      "preview": "若有下列定义，则以下不合法的表达式是（  ）。  ```c struct student{    int num;    int age; };"
+    },
+    {
+      "canonicalId": "q-0591",
+      "ids": [
+        "q-0591",
+        "q-0593"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0591",
+          "setKey": "作业10",
+          "label": "1-2"
+        },
+        {
+          "id": "q-0593",
+          "setKey": "作业10",
+          "label": "1-4"
+        }
+      ],
+      "type": "tf",
+      "preview": "结构体成员的类型必须是基本数据类型。"
+    },
+    {
+      "canonicalId": "q-0635",
+      "ids": [
+        "q-0635",
+        "q-0615",
+        "q-0636"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0635",
+          "setKey": "作业10",
+          "label": "2-26"
+        },
+        {
+          "id": "q-0615",
+          "setKey": "作业10",
+          "label": "2-6"
+        },
+        {
+          "id": "q-0636",
+          "setKey": "作业10",
+          "label": "2-27"
+        }
+      ],
+      "type": "single",
+      "preview": "根据下面的定义，能打印出字母M的语句是（）。  ```c struct person{   char name[10];   int age; "
+    },
+    {
+      "canonicalId": "q-0638",
+      "ids": [
+        "q-0638",
+        "q-0633"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0638",
+          "setKey": "作业10",
+          "label": "2-29"
+        },
+        {
+          "id": "q-0633",
+          "setKey": "作业10",
+          "label": "2-24"
+        }
+      ],
+      "type": "single",
+      "preview": "设有如下定义，则对data中的a成员的正确引用是（）。  ```c struct sk {    int a;    double b; } d"
+    },
+    {
+      "canonicalId": "q-0683",
+      "ids": [
+        "q-0683",
+        "q-0733"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0683",
+          "setKey": "作业11",
+          "label": "1-17"
+        },
+        {
+          "id": "q-0733",
+          "setKey": "作业12",
+          "label": "1-10"
+        }
+      ],
+      "type": "tf",
+      "preview": "全局变量如果未初始化，编译器会自动将其赋值为 0；局部变量未初始化则值为随机数。"
+    },
+    {
+      "canonicalId": "q-0684",
+      "ids": [
+        "q-0684",
+        "q-0736"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0684",
+          "setKey": "作业11",
+          "label": "1-18"
+        },
+        {
+          "id": "q-0736",
+          "setKey": "作业12",
+          "label": "1-13"
+        }
+      ],
+      "type": "tf",
+      "preview": "在同一个作用域中，局部变量可以和全局变量同名，此时全局变量会覆盖局部变量。"
+    },
+    {
+      "canonicalId": "q-0685",
+      "ids": [
+        "q-0685",
+        "q-0740"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0685",
+          "setKey": "作业11",
+          "label": "1-19"
+        },
+        {
+          "id": "q-0740",
+          "setKey": "作业12",
+          "label": "1-17"
+        }
+      ],
+      "type": "tf",
+      "preview": "全局变量在程序的任何函数中都可以直接访问，无需任何声明。"
+    },
+    {
+      "canonicalId": "q-0686",
+      "ids": [
+        "q-0686",
+        "q-0741"
+      ],
+      "occurrences": [
+        {
+          "id": "q-0686",
+          "setKey": "作业11",
+          "label": "1-20"
+        },
+        {
+          "id": "q-0741",
+          "setKey": "作业12",
+          "label": "1-18"
+        }
+      ],
+      "type": "tf",
+      "preview": "静态局部变量的作用域仅限于定义它的函数内部，但其生命周期贯穿整个程序运行期间。"
+    }
+  ],
+  "examDossier": {
+    "course": "浙江大学 2026 秋冬 · C 程序设计基础（CS1002G · 3 学分）",
+    "teacher": "倪王泽",
+    "ta": "郑启楠",
+    "nextQuiz": {
+      "title": "本学期最后一次阶段测试（小测 4）",
+      "date": "2026-12-23",
+      "timeText": "2026 年 12 月 23 日（周三实验课第 7–8 节 · 紫金港机房）",
+      "source": "范围来自助教郑启楠 12 月 14 日 23:24 钉钉群公告；模拟时长与题量参考 PTA 阶段测试 3 历史结构",
+      "theoryScope": "考察课程全部内容（本站模拟参考阶段测试 3 理论结构：40 分钟 · 20 判断 + 10 单选 + 3 程序填空）",
+      "labScope": "明确考察 3 题：结构体 1 题、递归函数 1 题、指针 1 题（本站模拟参考阶段测试 3 编程结构：30 分钟 · 2 函数 + 1 编程）"
+    },
+    "finalExam": {
+      "title": "期末闭卷机考",
+      "date": "2027-01-15",
+      "timeText": "2027 年 1 月 15 日（周五）13:00–15:00（紫金港机房 · Dev-C++ 6.5 / MinGW GCC 10.2）",
+      "grading": "平时成绩 50%（12 次作业 + 10 次练习 + 4 次小测）+ 期末机考 50%",
+      "structure": "40 分钟理论闭卷（理论成绩有学校统一最低要求，请以课程通知为准）+ 80 分钟实验上机（2 道程序填空题 + 1 道编程题）",
+      "scope": "覆盖本学期全部授课内容（含数组、指针、结构体、递归、宏等）；不考多文件大工程拆分。"
+    },
+    "upcomingSchedule": [
+      {
+        "date": "2026 年 12 月 22 日（周二 1–2 节）",
+        "event": "全学期知识点总回顾课（倪王泽）",
+        "sourceType": "课堂记录"
+      },
+      {
+        "date": "2026 年 12 月 23 日（周三 7–8 节）",
+        "event": "最后一次小测：全册理论 + 结构体 / 递归 / 指针各 1 题",
+        "sourceType": "课程公告"
+      },
+      {
+        "date": "2026 年 12 月 29 日（周二 1–2 节）",
+        "event": "考前线下答疑课",
+        "sourceType": "课堂记录"
+      },
+      {
+        "date": "2027 年 1 月 3 日 07:59",
+        "event": "全部 12 次作业、10 次练习最终截止（有遗漏请在截止前联系助教）",
+        "sourceType": "课程公告"
+      },
+      {
+        "date": "2027 年 1 月 15 日 13:00–15:00",
+        "event": "《C 程序设计基础》期末闭卷机考",
+        "sourceType": "教务安排"
+      }
+    ],
+    "lecture1215Highlights": [
+      {
+        "title": "兄弟班近期真题复盘（12/15 课堂记录）",
+        "detail": "倪老师带看了兄弟班近期三道上机题：第 1 题为简单保底题（3 个整数排序，建议拿到卷子先通览并稳拿保底分）；第 2 题为级数求和（老师举例说明若直接调 pow 与阶乘在大规模测试点上可能超时，可用递推关系避免重复计算）；第 3 题为顺时针螺旋矩阵输出（二维数组 + 已访问标记数组 + 方向切换）。"
+      },
+      {
+        "title": "程序填空题破题思路与课堂演练",
+        "detail": "若一眼看不出空里填什么，先按题目功能用自己的思路写一遍，再对比命题人的精简写法反推空格。课堂重点演练了「3000 以内亲密数（!(a%i) 与 a<b 去重）」、「交替行排序（第 0 行升序、三目条件嵌入 if）」与「作业 12 · 5-2 填空大闯关」。"
+      },
+      {
+        "title": "考场高频失误清单",
+        "detail": "C 语言乘法必须写 *（不能写成 2x）；理论题严防把赋值 if (k = 0) 看成 ==；填空题严格遵循输出格式勿多打空格；printf(\"%5.3f\") 超宽按原样输出、不足左补空格；&& 优先级高于 ||。"
+      }
+    ]
+  }
+}

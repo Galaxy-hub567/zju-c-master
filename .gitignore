@@ -13,3 +13,16 @@ data/new_7_sets.json
 data/classroom_86992/
 __pycache__/
 *.pyc
+
+# Local cloned OSS design/engineering reference repos
+_oss_refs/
+
+# Local multi-model audits, backups, and temp compiler verification dirs
+data/audits/
+data/_codex_probe.txt
+data/bank_pre_v2_backup.json
+data/cluster_candidates_summary.json
+data/compiler_audit_report.json
+.tmp_verify/
+
+

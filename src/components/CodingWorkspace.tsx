@@ -26,14 +26,19 @@ import { apiCompileRun, apiJudge } from '../lib/judgeClient';
 interface CodingWorkspaceProps {
   question: Question;
   record?: QuestionRecord;
+  savedCode?: string;
+  savedBlanks?: string[];
   theme: 'light' | 'dark';
-  fontSize: number;
-  onFontSizeChange: (n: number) => void;
+  fontSize?: number;
+  editorFontSize?: number;
+  onFontSizeChange?: (n: number) => void;
+  onEditorFontSizeChange?: (n: number) => void;
   onSaveCode: (code: string) => void;
   onSaveBlanks: (blanks: string[]) => void;
-  onSaveNote: (note: string) => void;
+  onSaveNote?: (note: string) => void;
   onRecordResult: (isCorrect: boolean, verdict: string) => void;
-  onRateFSRS: (rating: FSRSRating) => void;
+  onRateFSRS?: (rating: FSRSRating) => void;
+  examMode?: boolean;
 }
 
 function normalizeBlankExpr(s: string): string {
@@ -91,15 +96,24 @@ function splitProseAndCode(raw: string): { prose: string; code: string } {
 export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
   question,
   record,
+  savedCode,
+  savedBlanks,
   theme,
-  fontSize,
-  onFontSizeChange,
+  fontSize: fontSizeProp,
+  editorFontSize,
+  onFontSizeChange: onFontSizeChangeProp,
+  onEditorFontSizeChange,
   onSaveCode,
   onSaveBlanks,
-  onSaveNote,
+  onSaveNote = () => {},
   onRecordResult,
-  onRateFSRS,
+  onRateFSRS = () => {},
+  examMode = false,
 }) => {
+  const fontSize = editorFontSize ?? fontSizeProp ?? 15;
+  const onFontSizeChange = onEditorFontSizeChange ?? onFontSizeChangeProp ?? (() => {});
+  const initialCode = savedCode ?? record?.lastCode ?? question.starterCode ?? '';
+  const initialBlanks = savedBlanks ?? record?.lastBlanks;
   const isCodeBlank = question.type === 'code_blank';
   const [leftTab, setLeftTab] = useState<'desc' | 'editorial' | 'ref' | 'note'>('desc');
   const [consoleTab, setConsoleTab] = useState<'judge' | 'custom' | 'log'>('judge');
@@ -108,10 +122,10 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
     return saved >= 30 && saved <= 65 ? saved : 44;
   });
 
-  const [code, setCode] = useState<string>(record?.lastCode ?? question.starterCode ?? '');
+  const [code, setCode] = useState<string>(initialCode);
   const [blanks, setBlanks] = useState<string[]>(() => {
     const n = question.blankCount || (Array.isArray(question.answer) ? question.answer.length : 1);
-    if (record?.lastBlanks && record.lastBlanks.length === n) return record.lastBlanks;
+    if (initialBlanks && initialBlanks.length === n) return initialBlanks;
     return Array.from({ length: n }, () => '');
   });
   const [customStdin, setCustomStdin] = useState<string>(question.samples?.[0]?.input ?? '');
@@ -132,9 +146,10 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
     setJudgeRes(null);
     setCustomRes(null);
     setBlankCheck(null);
-    setCode(record?.lastCode ?? question.starterCode ?? '');
+    setCode(savedCode ?? record?.lastCode ?? question.starterCode ?? '');
     const n = question.blankCount || (Array.isArray(question.answer) ? question.answer.length : 1);
-    setBlanks(record?.lastBlanks && record.lastBlanks.length === n ? record.lastBlanks : Array.from({ length: n }, () => ''));
+    const srcBlanks = savedBlanks ?? record?.lastBlanks;
+    setBlanks(srcBlanks && srcBlanks.length === n ? srcBlanks : Array.from({ length: n }, () => ''));
     setCustomStdin(question.samples?.[0]?.input ?? '');
     setNoteDraft(record?.note ?? '');
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -304,9 +319,13 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
         >
           {[
             { id: 'desc', label: '题目描述', icon: BookOpen },
-            { id: 'editorial', label: '算法与可背小结构', icon: Sparkles },
-            { id: 'ref', label: '参考解答', icon: FileCode2 },
-            { id: 'note', label: '笔记', icon: StickyNote },
+            ...(examMode
+              ? []
+              : [
+                  { id: 'editorial', label: '思路与结构', icon: Sparkles },
+                  { id: 'ref', label: '参考解答', icon: FileCode2 },
+                  { id: 'note', label: '笔记', icon: StickyNote },
+                ]),
           ].map((tab) => {
             const Icon = tab.icon;
             const active = leftTab === tab.id;
@@ -910,30 +929,32 @@ export const CodingWorkspace: React.FC<CodingWorkspaceProps> = ({
                       </div>
                     )}
 
-                    {/* Quick FSRS memory rating after judging */}
-                    <div
-                      className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t"
-                      style={{ borderColor: 'var(--border-subtle)' }}
-                    >
-                      <span className="text-[11px]" style={{ color: 'var(--ink-muted)' }}>
-                        记录本题熟练度（FSRS 遗忘曲线）：
-                      </span>
-                      <div className="flex items-center gap-1.5">
-                        {([1, 2, 3, 4] as FSRSRating[]).map((rt) => {
-                          const labels = { 1: '重来', 2: '困难', 3: '掌握', 4: '秒杀' };
-                          return (
-                            <button
-                              key={rt}
-                              onClick={() => onRateFSRS(rt)}
-                              className="px-2 py-1 rounded-md border text-[11px] font-medium hover:border-[var(--brand)] cursor-pointer"
-                              style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-strong)' }}
-                            >
-                              {labels[rt]} <span className="opacity-60">({fsrsPreview[rt]})</span>
-                            </button>
-                          );
-                        })}
+                    {/* Gentle memory rating after judging (hidden in exam mode) */}
+                    {!examMode && (
+                      <div
+                        className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t"
+                        style={{ borderColor: 'var(--border-subtle)' }}
+                      >
+                        <span className="text-[12px]" style={{ color: 'var(--ink-secondary)' }}>
+                          下次再遇到这道题，你觉得自己还记得吗？
+                        </span>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {([1, 2, 3, 4] as FSRSRating[]).map((rt) => {
+                            const labels = { 1: '没记住', 2: '有点吃力', 3: '记得', 4: '很熟悉' };
+                            return (
+                              <button
+                                key={rt}
+                                onClick={() => onRateFSRS(rt)}
+                                className="px-2.5 py-1 rounded-[7px] border text-[12px] font-medium cursor-pointer"
+                                style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-strong)', color: 'var(--ink-primary)' }}
+                              >
+                                {labels[rt]} <span className="opacity-65">· {fsrsPreview[rt]}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
                       </div>
-                    </div>
+                    )}
                   </div>
                 )}
               </>

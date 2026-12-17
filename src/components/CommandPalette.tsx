@@ -1,23 +1,33 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Search, CornerDownLeft, BookOpen, Code2, Sparkles, X, CheckCircle2, XCircle, Star } from 'lucide-react';
-import type { Question, ProblemSetMeta, QuestionRecord } from '../types';
+import { Search, BookOpen, Code2, X, Layers } from 'lucide-react';
+import type { ConceptUnit, ProblemSetMeta, Question, QuestionRecord, StudyGraph } from '../types';
+import { getEffectiveRecord } from '../lib/storage';
 
 interface CommandPaletteProps {
   open: boolean;
   onClose: () => void;
+  graph: StudyGraph | null;
   questions: Question[];
   sets: ProblemSetMeta[];
   records: Record<string, QuestionRecord>;
+  onSelectConcept: (conceptId: string) => void;
   onSelectQuestion: (q: Question) => void;
   onSelectSet: (setKey: string) => void;
 }
 
+type SearchResult =
+  | { kind: 'concept'; concept: ConceptUnit }
+  | { kind: 'set'; set: ProblemSetMeta }
+  | { kind: 'question'; question: Question };
+
 export const CommandPalette: React.FC<CommandPaletteProps> = ({
   open,
   onClose,
+  graph,
   questions,
   sets,
   records,
+  onSelectConcept,
   onSelectQuestion,
   onSelectSet,
 }) => {
@@ -29,34 +39,47 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     if (open) {
       setQuery('');
       setActiveIdx(0);
-      setTimeout(() => inputRef.current?.focus(), 20);
+      window.setTimeout(() => inputRef.current?.focus(), 20);
     }
   }, [open]);
 
-  const results = useMemo(() => {
+  const results: SearchResult[] = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const matchedSets = sets
-      .filter((s) => !q || s.key.toLowerCase().includes(q) || s.subtitle.toLowerCase().includes(q))
-      .slice(0, q ? 4 : 5)
-      .map((s) => ({ kind: 'set' as const, set: s }));
 
-    const matchedQs = questions
+    const matchedConcepts: SearchResult[] = (graph?.concepts || [])
+      .filter((c) => {
+        if (!q) return Boolean(c.visualizerId);
+        return (
+          (c.questionTitle || c.title).toLowerCase().includes(q) ||
+          c.tagline.toLowerCase().includes(q) ||
+          c.invariant.toLowerCase().includes(q)
+        );
+      })
+      .slice(0, q ? 5 : 4)
+      .map((concept) => ({ kind: 'concept', concept }));
+
+    const matchedSets: SearchResult[] = sets
+      .filter((s) => q && (s.key.toLowerCase().includes(q) || s.subtitle.toLowerCase().includes(q)))
+      .slice(0, 3)
+      .map((set) => ({ kind: 'set', set }));
+
+    const canonical = questions.filter((item) => (item.canonicalId || item.id) === item.id);
+    const matchedQs: SearchResult[] = canonical
       .filter((item) => {
-        if (!q) return item.type === 'coding' || item.type === 'function';
+        if (!q) return item.quizRole?.startsWith('quiz_lab_');
         return (
           item.title.toLowerCase().includes(q) ||
           item.setKey.toLowerCase().includes(q) ||
           item.label.toLowerCase().includes(q) ||
           item.topic.toLowerCase().includes(q) ||
-          item.keyPoint.toLowerCase().includes(q) ||
           item.stem.toLowerCase().includes(q)
         );
       })
-      .slice(0, 14)
-      .map((item) => ({ kind: 'question' as const, question: item }));
+      .slice(0, 12)
+      .map((question) => ({ kind: 'question', question }));
 
-    return [...matchedSets, ...matchedQs];
-  }, [query, questions, sets]);
+    return [...matchedConcepts, ...matchedSets, ...matchedQs];
+  }, [query, graph, questions, sets]);
 
   useEffect(() => {
     setActiveIdx(0);
@@ -77,156 +100,171 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       } else if (e.key === 'Enter' && results[activeIdx]) {
         e.preventDefault();
         const picked = results[activeIdx];
-        if (picked.kind === 'set') onSelectSet(picked.set.key);
+        if (picked.kind === 'concept') onSelectConcept(picked.concept.id);
+        else if (picked.kind === 'set') onSelectSet(picked.set.key);
         else onSelectQuestion(picked.question);
         onClose();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, results, activeIdx, onClose, onSelectQuestion, onSelectSet]);
+  }, [open, results, activeIdx, onClose, onSelectConcept, onSelectQuestion, onSelectSet]);
 
   if (!open) return null;
 
   return (
     <div
       className="fixed inset-0 z-50 flex items-start justify-center pt-[10vh] px-4"
-      style={{ backgroundColor: 'rgba(10, 14, 20, 0.55)', backdropFilter: 'blur(4px)' }}
+      style={{ backgroundColor: 'rgba(15, 22, 32, 0.45)' }}
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl rounded-2xl overflow-hidden border"
+        className="w-full max-w-2xl rounded-[14px] overflow-hidden"
         style={{
-          backgroundColor: 'var(--bg-surface)',
-          borderColor: 'var(--border-strong)',
-          boxShadow: 'var(--shadow-elevated)',
+          backgroundColor: 'var(--surface)',
+          boxShadow: 'var(--shadow-popover)',
         }}
         onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-label="搜索概念与题目"
       >
         <div
           className="flex items-center gap-3 px-4 py-3.5 border-b"
-          style={{ borderColor: 'var(--border-subtle)' }}
+          style={{ borderColor: 'var(--rule)' }}
         >
-          <Search className="w-5 h-5 shrink-0" style={{ color: 'var(--brand)' }} />
+          <Search className="w-4 h-4 shrink-0" style={{ color: 'var(--ink-secondary)' }} />
           <input
             ref={inputRef}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="搜索全部 769 道真题、题集、考点或 C 代码关键词（如：指针、递归、作业08、malloc、链表）…"
+            placeholder="搜索概念、原题或 C 语法关键词（如：*p++、malloc、汉诺塔、作业10）…"
             className="w-full bg-transparent outline-none text-[15px]"
-            style={{ color: 'var(--ink-primary)' }}
+            style={{ color: 'var(--ink)' }}
           />
           {query && (
             <button
+              type="button"
               onClick={() => setQuery('')}
-              className="p-1 rounded-md hover:opacity-80"
+              className="p-1 rounded-[6px] cursor-pointer"
               style={{ color: 'var(--ink-muted)' }}
+              aria-label="清空搜索"
             >
               <X className="w-4 h-4" />
             </button>
           )}
-          <span className="kbd-badge">ESC</span>
+          <span className="kbd-key">Esc</span>
         </div>
 
         <div className="max-h-[58vh] overflow-y-auto py-2">
           {results.length === 0 ? (
-            <div className="py-12 text-center text-sm" style={{ color: 'var(--ink-muted)' }}>
-              没有找到匹配「{query}」的题目或题集
+            <div className="py-12 text-center text-[14.5px]" style={{ color: 'var(--ink-secondary)' }}>
+              没找到这个写法。试试「指针」、「递归」或 <code className="font-mono">malloc</code>。
             </div>
           ) : (
             results.map((item, idx) => {
               const active = idx === activeIdx;
+              if (item.kind === 'concept') {
+                return (
+                  <button
+                    key={`concept-${item.concept.id}`}
+                    type="button"
+                    onMouseEnter={() => setActiveIdx(idx)}
+                    onClick={() => {
+                      onSelectConcept(item.concept.id);
+                      onClose();
+                    }}
+                    className="w-full text-left px-4 py-2.5 flex items-center justify-between gap-3 cursor-pointer"
+                    style={{ backgroundColor: active ? 'var(--selected-bg)' : 'transparent' }}
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <Layers className="w-4 h-4 shrink-0" style={{ color: 'var(--selected-fg)' }} />
+                      <div className="min-w-0">
+                        <div className="text-[14.5px] font-medium truncate" style={{ color: 'var(--ink)' }}>
+                          {item.concept.questionTitle || item.concept.title}
+                        </div>
+                        <div className="text-[12.5px] truncate" style={{ color: 'var(--ink-secondary)' }}>
+                          {item.concept.tagline}
+                        </div>
+                      </div>
+                    </div>
+                    <span className="text-[12px] shrink-0" style={{ color: 'var(--selected-fg)' }}>
+                      概念实验
+                    </span>
+                  </button>
+                );
+              }
+
               if (item.kind === 'set') {
                 return (
                   <button
                     key={`set-${item.set.id}`}
+                    type="button"
                     onMouseEnter={() => setActiveIdx(idx)}
                     onClick={() => {
                       onSelectSet(item.set.key);
                       onClose();
                     }}
-                    className="w-full text-left px-4 py-2.5 flex items-center justify-between gap-3 transition-colors"
-                    style={{
-                      backgroundColor: active ? 'var(--brand-soft)' : 'transparent',
-                    }}
+                    className="w-full text-left px-4 py-2.5 flex items-center justify-between gap-3 cursor-pointer"
+                    style={{ backgroundColor: active ? 'var(--selected-bg)' : 'transparent' }}
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <BookOpen className="w-4 h-4 shrink-0" style={{ color: 'var(--brand)' }} />
-                      <span className="font-semibold text-sm" style={{ color: 'var(--ink-primary)' }}>
+                      <BookOpen className="w-4 h-4 shrink-0" style={{ color: 'var(--ink-secondary)' }} />
+                      <span className="text-[14px] font-medium" style={{ color: 'var(--ink)' }}>
                         {item.set.key}
                       </span>
-                      <span className="text-xs truncate" style={{ color: 'var(--ink-secondary)' }}>
+                      <span className="text-[12.5px] truncate" style={{ color: 'var(--ink-secondary)' }}>
                         {item.set.subtitle}
                       </span>
-                      {item.set.isNew && (
-                        <span
-                          className="text-[10px] font-semibold px-1.5 py-0.5 rounded"
-                          style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
-                        >
-                          新补全
-                        </span>
-                      )}
                     </div>
-                    <span className="text-xs shrink-0 font-mono" style={{ color: 'var(--ink-muted)' }}>
+                    <span className="text-[12px] shrink-0 tabular-nums" style={{ color: 'var(--ink-muted)' }}>
                       {item.set.count} 题
                     </span>
                   </button>
                 );
               }
+
               const q = item.question;
-              const rec = records[q.id];
+              const rec = getEffectiveRecord(records, q);
               return (
                 <button
                   key={q.id}
+                  type="button"
                   onMouseEnter={() => setActiveIdx(idx)}
                   onClick={() => {
                     onSelectQuestion(q);
                     onClose();
                   }}
-                  className="w-full text-left px-4 py-2.5 flex items-center justify-between gap-3 transition-colors"
-                  style={{
-                    backgroundColor: active ? 'var(--brand-soft)' : 'transparent',
-                  }}
+                  className="w-full text-left px-4 py-2.5 flex items-center justify-between gap-3 cursor-pointer"
+                  style={{ backgroundColor: active ? 'var(--selected-bg)' : 'transparent' }}
                 >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    {q.type === 'coding' || q.type === 'function' || q.type === 'code_blank' ? (
-                      <Code2 className="w-4 h-4 shrink-0" style={{ color: 'var(--accent)' }} />
-                    ) : (
-                      <Sparkles className="w-4 h-4 shrink-0" style={{ color: 'var(--ink-muted)' }} />
-                    )}
-                    <span
-                      className="text-[11px] font-mono px-1.5 py-0.5 rounded shrink-0"
-                      style={{ backgroundColor: 'var(--bg-subtle)', color: 'var(--ink-secondary)' }}
-                    >
-                      {q.setKey} · {q.label}
-                    </span>
-                    <span className="text-sm truncate" style={{ color: 'var(--ink-primary)' }}>
-                      {q.title}
-                    </span>
+                  <div className="flex items-center gap-3 min-w-0">
+                    <Code2 className="w-4 h-4 shrink-0" style={{ color: 'var(--ink-secondary)' }} />
+                    <div className="min-w-0">
+                      <div className="text-[14px] truncate" style={{ color: 'var(--ink)' }}>
+                        <span className="font-mono text-[13px] mr-1.5" style={{ color: 'var(--selected-fg)' }}>
+                          {q.setKey} {q.label}
+                        </span>
+                        {q.title || q.stem.replace(/\s+/g, ' ').slice(0, 48)}
+                      </div>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-[11px]" style={{ color: 'var(--ink-muted)' }}>
-                      {q.kind}
-                    </span>
-                    {rec?.starred && <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />}
-                    {rec?.status === 'correct' && <CheckCircle2 className="w-3.5 h-3.5" style={{ color: 'var(--ok)' }} />}
-                    {rec?.status === 'wrong' && <XCircle className="w-3.5 h-3.5" style={{ color: 'var(--err)' }} />}
-                  </div>
+                  <span
+                    className="text-[12px] shrink-0"
+                    style={{
+                      color:
+                        rec?.status === 'correct'
+                          ? 'var(--correct-fg)'
+                          : rec?.status === 'wrong'
+                          ? 'var(--wrong-fg)'
+                          : 'var(--ink-muted)',
+                    }}
+                  >
+                    {q.kind}
+                  </span>
                 </button>
               );
             })
           )}
-        </div>
-
-        <div
-          className="px-4 py-2 border-t flex items-center justify-between text-[11px]"
-          style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-subtle)', color: 'var(--ink-muted)' }}
-        >
-          <div className="flex items-center gap-3">
-            <span className="inline-flex items-center gap-1"><span className="kbd-badge">↑↓</span> 导航</span>
-            <span className="inline-flex items-center gap-1"><CornerDownLeft className="w-3 h-3" /> 打开</span>
-          </div>
-          <span>全册 22 套 · 769 题毫秒检索</span>
         </div>
       </div>
     </div>

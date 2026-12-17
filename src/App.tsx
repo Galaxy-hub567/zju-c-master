@@ -1,78 +1,146 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Search, Sun, Moon, Settings } from 'lucide-react';
+import type {
+  ActiveExamSession,
+  AppMode,
+  ExamAttempt,
+  ExamPresetId,
+  ExamTarget,
+  FSRSRating,
+  Question,
+  QuestionBank,
+  QuestionRecord,
+  StudyGraph,
+  UserProgress,
+  UserSettings,
+} from './types';
 import {
-  LayoutDashboard,
-  Zap,
-  Brain,
-  GraduationCap,
-  BookMarked,
-  Megaphone,
-  Search,
-  Sun,
-  Moon,
-  Settings,
-  Terminal,
-  Loader2,
-} from 'lucide-react';
-import type { AppTab, ExamAttempt, FSRSRating, Question, QuestionBank, UserProgress, UserSettings } from './types';
-import { createEmptyProgress, loadProgress, playFeedbackTone, saveProgress, todayKey } from './lib/storage';
+  createEmptyProgress,
+  loadProgress,
+  playFeedbackTone,
+  saveProgress,
+  saveProgressNow,
+  todayKey,
+} from './lib/storage';
 import { scheduleFSRS } from './lib/fsrs';
-import { DashboardView } from './components/DashboardView';
-import { PracticeView, type PracticeFilters } from './components/PracticeView';
-import { ReviewView } from './components/ReviewView';
-import { ExamView, type ExamPreset } from './components/ExamView';
-import { CourseGuideView } from './components/CourseGuideView';
-import { CheatsheetView } from './components/CheatsheetView';
+import { HomePage } from './modes/HomePage';
+import { StudioPage } from './modes/StudioPage';
+import { PracticePage, type PracticeFilters } from './modes/PracticePage';
+import { ExamPage, type ExamSubTab } from './modes/ExamPage';
 import { CommandPalette } from './components/CommandPalette';
 import { SettingsModal } from './components/SettingsModal';
 
+interface ParsedRoute {
+  mode: AppMode;
+  conceptId?: string;
+  questionId?: string;
+  examSubTab?: ExamSubTab;
+}
+
+function parseHash(hash: string): ParsedRoute {
+  const clean = (hash || '#/').replace(/^#/, '');
+  const [pathPart] = clean.split('?');
+  const segs = pathPart.split('/').filter(Boolean);
+  if (segs[0] === 'studio') {
+    return { mode: 'studio', conceptId: segs[1] || 'u_ptr_ops' };
+  }
+  if (segs[0] === 'practice') {
+    return { mode: 'practice', questionId: segs[1] };
+  }
+  if (segs[0] === 'exam') {
+    const sub = segs[1] === 'dossier' || segs[1] === 'handbook' ? segs[1] : 'mock';
+    return { mode: 'exam', examSubTab: sub };
+  }
+  return { mode: 'home' };
+}
+
+function writeHash(path: string) {
+  if (window.location.hash !== `#${path}`) {
+    window.location.hash = `#${path}`;
+  }
+}
+
 export default function App() {
+  const [graph, setGraph] = useState<StudyGraph | null>(null);
   const [bank, setBank] = useState<QuestionBank | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [tab, setTab] = useState<AppTab>('dashboard');
+  const [bankError, setBankError] = useState<string | null>(null);
   const [progress, setProgress] = useState<UserProgress>(() => loadProgress());
+
+  const initialRoute = parseHash(window.location.hash);
+  const [mode, setMode] = useState<AppMode>(initialRoute.mode);
+  const [activeConceptId, setActiveConceptId] = useState<string>(
+    initialRoute.conceptId || progress.lastConceptId || 'u_ptr_ops'
+  );
+  const [activeQuestionId, setActiveQuestionId] = useState<string | null>(
+    initialRoute.questionId || progress.lastQuestionId || null
+  );
+  const [examSubTab, setExamSubTab] = useState<ExamSubTab>(initialRoute.examSubTab || 'mock');
+  const [pendingExamPreset, setPendingExamPreset] = useState<ExamPresetId | null>(null);
+
   const [filters, setFilters] = useState<PracticeFilters>({
-    setKey: 'ALL',
-    topic: 'ALL',
-    qtype: 'ALL',
     status: 'ALL',
+    trackId: 'ALL',
+    conceptId: 'ALL',
+    setKey: 'ALL',
+    qtype: 'ALL',
   });
-  const [activeQuestionId, setActiveQuestionId] = useState<string | null>(null);
+
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [pendingExamPreset, setPendingExamPreset] = useState<ExamPreset | null>(null);
 
-  // Apply theme class to document root
+  // Apply light/dark theme class on <html>
   useEffect(() => {
     const root = document.documentElement;
     if (progress.settings.theme === 'dark') root.classList.add('dark');
     else root.classList.remove('dark');
   }, [progress.settings.theme]);
 
-  // Persist progress cleanly
+  // Debounced local persistence
   useEffect(() => {
     saveProgress(progress);
   }, [progress]);
 
-  // Load unified 769-question bank (works cleanly on both root domain & GitHub Pages subpath)
+  // Non-blocking progressive loading: study-graph (~120KB) & bank (~1.6MB) load independently!
+  // HomePage & PointerBench are usable IMMEDIATELY on first paint even before either fetch finishes.
   useEffect(() => {
     const baseUrl = (import.meta.env.BASE_URL || './').replace(/\/?$/, '/');
+
+    fetch(`${baseUrl}data/study-graph.json`)
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
+      .then((g: StudyGraph) => setGraph(g))
+      .catch(() => {
+        // Soft degrade: Home pointer bench remains operational
+      });
+
     fetch(`${baseUrl}data/bank.json`)
-      .then((r) => {
-        if (!r.ok) throw new Error(`HTTP ${r.status}`);
-        return r.json();
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
+      .then((b: QuestionBank) => {
+        setBank(b);
+        setActiveQuestionId((prev) => prev || b.questions[0]?.id || null);
       })
-      .then((data: QuestionBank) => {
-        setBank(data);
-        if (data.questions.length > 0) {
-          setActiveQuestionId((prev) => prev || data.questions[0].id);
-        }
-      })
-      .catch((e) => setLoadError(String(e)));
+      .catch(() => {
+        setBankError('题库没有加载出来。检查网络后再试一次。');
+      });
   }, []);
 
-  // Global Cmd/Ctrl + K command palette
+  // Browser back/forward Hash Router sync
+  useEffect(() => {
+    const onHashChange = () => {
+      const parsed = parseHash(window.location.hash);
+      setMode(parsed.mode);
+      if (parsed.conceptId) setActiveConceptId(parsed.conceptId);
+      if (parsed.questionId) setActiveQuestionId(parsed.questionId);
+      if (parsed.examSubTab) setExamSubTab(parsed.examSubTab);
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  // Global Cmd/Ctrl+K search shortcut (disabled during active timed exam!)
+  const isExamLive = Boolean(progress.activeExam && !progress.activeExam.submitted);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (isExamLive) return;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setPaletteOpen((v) => !v);
@@ -80,6 +148,72 @@ export default function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
+  }, [isExamLive]);
+
+  const navigateMode = useCallback((nextMode: AppMode) => {
+    setMode(nextMode);
+    if (nextMode === 'home') writeHash('/');
+    else if (nextMode === 'studio') writeHash(`/studio/${activeConceptId}`);
+    else if (nextMode === 'practice') writeHash(activeQuestionId ? `/practice/${activeQuestionId}` : '/practice');
+    else if (nextMode === 'exam') writeHash(`/exam/${examSubTab}`);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, [activeConceptId, activeQuestionId, examSubTab]);
+
+  const openConcept = useCallback((conceptId: string) => {
+    setActiveConceptId(conceptId);
+    setMode('studio');
+    writeHash(`/studio/${conceptId}`);
+    setProgress((prev) => ({ ...prev, lastConceptId: conceptId }));
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, []);
+
+  const openPractice = useCallback((opts?: { qid?: string; qtype?: string; status?: string; conceptId?: string; setKey?: string }) => {
+    setFilters((prev) => ({
+      status: (opts?.status as PracticeFilters['status']) || (opts?.qid ? 'ALL' : prev.status),
+      trackId: 'ALL',
+      conceptId: opts?.conceptId || (opts?.qid ? 'ALL' : prev.conceptId),
+      setKey: opts?.setKey || (opts?.qid ? 'ALL' : prev.setKey),
+      qtype: opts?.qtype || (opts?.qid ? 'ALL' : prev.qtype),
+    }));
+    if (opts?.qid) {
+      setActiveQuestionId(opts.qid);
+      writeHash(`/practice/${opts.qid}`);
+    } else {
+      writeHash('/practice');
+    }
+    setMode('practice');
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, []);
+
+  const openTrackPractice = useCallback(
+    (trackId: 'track_struct' | 'track_recursion' | 'track_pointer') => {
+      const tr = graph?.quizLabTracks.find((t) => t.id === trackId);
+      const firstId = tr?.questionIds[0];
+      setFilters({
+        status: 'ALL',
+        trackId,
+        conceptId: 'ALL',
+        setKey: 'ALL',
+        qtype: 'ALL',
+      });
+      if (firstId) {
+        setActiveQuestionId(firstId);
+        writeHash(`/practice/${firstId}`);
+      } else {
+        writeHash('/practice');
+      }
+      setMode('practice');
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    },
+    [graph]
+  );
+
+  const openExamWithPreset = useCallback((preset?: ExamPresetId) => {
+    setExamSubTab('mock');
+    setMode('exam');
+    writeHash('/exam/mock');
+    if (preset) setPendingExamPreset(preset);
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
 
   const updateSettings = useCallback((patch: Partial<UserSettings>) => {
@@ -89,81 +223,114 @@ export default function App() {
     }));
   }, []);
 
-  const bumpDailyActivity = (prev: UserProgress): Record<string, number> => {
+  const bumpDaily = (prev: UserProgress): Record<string, number> => {
     const k = todayKey();
     return { ...prev.dailyActivity, [k]: (prev.dailyActivity[k] || 0) + 1 };
   };
 
+  const ensureRec = (old: QuestionRecord | undefined): QuestionRecord => ({
+    status: 'unseen',
+    attempts: 0,
+    wrongCount: 0,
+    updatedAt: Date.now(),
+    ...old,
+  });
+
+  // Single-attempt canonical-synced objective submission
   const handleSubmitObjective = useCallback(
     (q: Question, userAns: string | string[], isCorrect: boolean) => {
       playFeedbackTone(isCorrect ? 'ok' : 'err', progress.settings.soundEnabled);
+      const canonId = q.canonicalId || q.id;
+      const syncIds = q.duplicateIds && q.duplicateIds.length > 0 ? q.duplicateIds : [q.id];
       setProgress((prev) => {
-        const old = prev.records[q.id];
-        const autoRating: FSRSRating = isCorrect ? 3 : 1;
+        const baseRec = prev.records[canonId] || prev.records[q.id];
+        const preFsrs = baseRec?.fsrs;
+        const nextFsrs = scheduleFSRS(preFsrs, isCorrect ? 3 : 1);
+        const now = Date.now();
+        const nextRecords = { ...prev.records };
+        for (const id of syncIds) {
+          const old = ensureRec(nextRecords[id]);
+          nextRecords[id] = {
+            ...old,
+            status: isCorrect ? 'correct' : 'wrong',
+            attempts: old.attempts + (id === canonId || id === q.id ? 1 : 0),
+            wrongCount: old.wrongCount + (!isCorrect && (id === canonId || id === q.id) ? 1 : 0),
+            lastAnswer: userAns,
+            updatedAt: now,
+            preAttemptFsrs: preFsrs,
+            fsrs: nextFsrs,
+          };
+        }
         return {
           ...prev,
-          dailyActivity: bumpDailyActivity(prev),
-          records: {
-            ...prev.records,
-            [q.id]: {
-              ...old,
-              status: isCorrect ? 'correct' : 'wrong',
-              attempts: (old?.attempts || 0) + 1,
-              wrongCount: (old?.wrongCount || 0) + (isCorrect ? 0 : 1),
-              lastAnswer: userAns,
-              updatedAt: Date.now(),
-              fsrs: scheduleFSRS(old?.fsrs, autoRating),
-            },
-          },
+          lastQuestionId: q.id,
+          dailyActivity: bumpDaily(prev),
+          records: nextRecords,
         };
       });
     },
     [progress.settings.soundEnabled]
   );
+
+  // Recalculates FSRS cleanly from preAttemptFsrs so manual adjustments NEVER double-step!
+  const handleRateFSRS = useCallback((q: Question, rating: FSRSRating) => {
+    const canonId = q.canonicalId || q.id;
+    const syncIds = q.duplicateIds && q.duplicateIds.length > 0 ? q.duplicateIds : [q.id];
+    setProgress((prev) => {
+      const baseRec = prev.records[canonId] || prev.records[q.id];
+      const nextFsrs = scheduleFSRS(baseRec?.preAttemptFsrs, rating);
+      const now = Date.now();
+      const nextRecords = { ...prev.records };
+      for (const id of syncIds) {
+        const old = ensureRec(nextRecords[id]);
+        nextRecords[id] = {
+          ...old,
+          updatedAt: now,
+          fsrs: nextFsrs,
+        };
+      }
+      return { ...prev, records: nextRecords };
+    });
+  }, []);
 
   const handleRecordCodingResult = useCallback(
     (q: Question, isCorrect: boolean, verdict: string) => {
       playFeedbackTone(isCorrect ? 'ok' : 'err', progress.settings.soundEnabled);
+      const canonId = q.canonicalId || q.id;
+      const syncIds = q.duplicateIds && q.duplicateIds.length > 0 ? q.duplicateIds : [q.id];
       setProgress((prev) => {
-        const old = prev.records[q.id];
-        return {
-          ...prev,
-          dailyActivity: bumpDailyActivity(prev),
-          records: {
-            ...prev.records,
-            [q.id]: {
-              ...old,
-              status: isCorrect ? 'correct' : 'wrong',
-              attempts: (old?.attempts || 0) + 1,
-              wrongCount: (old?.wrongCount || 0) + (isCorrect ? 0 : 1),
-              lastJudgeVerdict: verdict,
-              updatedAt: Date.now(),
-              fsrs: scheduleFSRS(old?.fsrs, isCorrect ? 3 : 1),
-            },
-          },
-        };
+        const baseRec = prev.records[canonId] || prev.records[q.id];
+        const preFsrs = baseRec?.fsrs;
+        const nextFsrs = scheduleFSRS(preFsrs, isCorrect ? 3 : 1);
+        const now = Date.now();
+        const nextRecords = { ...prev.records };
+        for (const id of syncIds) {
+          const old = ensureRec(nextRecords[id]);
+          nextRecords[id] = {
+            ...old,
+            status: isCorrect ? 'correct' : 'wrong',
+            attempts: old.attempts + 1,
+            wrongCount: old.wrongCount + (isCorrect ? 0 : 1),
+            lastJudgeVerdict: verdict,
+            updatedAt: now,
+            preAttemptFsrs: preFsrs,
+            fsrs: nextFsrs,
+          };
+        }
+        return { ...prev, lastQuestionId: q.id, dailyActivity: bumpDaily(prev), records: nextRecords };
       });
     },
     [progress.settings.soundEnabled]
   );
 
-  const ensureRec = (old: UserProgress['records'][string] | undefined) => ({
-    status: 'unseen' as const,
-    attempts: 0,
-    wrongCount: 0,
-    ...old,
-  });
-
+  // Per-question code/blank draft save (never overwrites across distinct templates)
   const handleSaveCode = useCallback((qid: string, code: string) => {
     setProgress((prev) => ({
       ...prev,
+      lastQuestionId: qid,
       records: {
         ...prev.records,
-        [qid]: {
-          ...ensureRec(prev.records[qid]),
-          lastCode: code,
-          updatedAt: Date.now(),
-        },
+        [qid]: { ...ensureRec(prev.records[qid]), lastCode: code, updatedAt: Date.now() },
       },
     }));
   }, []);
@@ -171,64 +338,41 @@ export default function App() {
   const handleSaveBlanks = useCallback((qid: string, blanks: string[]) => {
     setProgress((prev) => ({
       ...prev,
+      lastQuestionId: qid,
       records: {
         ...prev.records,
-        [qid]: {
-          ...ensureRec(prev.records[qid]),
-          lastBlanks: blanks,
-          updatedAt: Date.now(),
-        },
+        [qid]: { ...ensureRec(prev.records[qid]), lastBlanks: blanks, updatedAt: Date.now() },
       },
     }));
   }, []);
 
-  const handleToggleStar = useCallback((qid: string) => {
+  const handleToggleStar = useCallback((q: Question) => {
+    const syncIds = q.duplicateIds && q.duplicateIds.length > 0 ? q.duplicateIds : [q.id];
     setProgress((prev) => {
-      const old = ensureRec(prev.records[qid]);
-      return {
-        ...prev,
-        records: {
-          ...prev.records,
-          [qid]: {
-            ...old,
-            starred: !old.starred,
-            updatedAt: Date.now(),
-          },
-        },
-      };
+      const curStar = Boolean(prev.records[q.id]?.starred || prev.records[q.canonicalId || q.id]?.starred);
+      const nextRecords = { ...prev.records };
+      for (const id of syncIds) {
+        nextRecords[id] = { ...ensureRec(nextRecords[id]), starred: !curStar, updatedAt: Date.now() };
+      }
+      return { ...prev, records: nextRecords };
     });
   }, []);
 
-  const handleSaveNote = useCallback((qid: string, note: string) => {
+  const handleSaveNote = useCallback((q: Question, note: string) => {
     setProgress((prev) => ({
       ...prev,
       records: {
         ...prev.records,
-        [qid]: {
-          ...ensureRec(prev.records[qid]),
-          note,
-          updatedAt: Date.now(),
-        },
+        [q.id]: { ...ensureRec(prev.records[q.id]), note, updatedAt: Date.now() },
       },
     }));
   }, []);
 
-  const handleRateFSRS = useCallback((qid: string, rating: FSRSRating) => {
+  const handleUpdateActiveExam = useCallback((session: ActiveExamSession | null) => {
     setProgress((prev) => {
-      const old = prev.records[qid];
-      return {
-        ...prev,
-        records: {
-          ...prev.records,
-          [qid]: {
-            ...ensureRec(old),
-            status: old?.status && old.status !== 'unseen' ? old.status : 'correct',
-            attempts: Math.max(1, old?.attempts || 0),
-            updatedAt: Date.now(),
-            fsrs: scheduleFSRS(old?.fsrs, rating),
-          },
-        },
-      };
+      const next = { ...prev, activeExam: session };
+      saveProgressNow(next);
+      return next;
     });
   }, []);
 
@@ -243,295 +387,242 @@ export default function App() {
           attempts: old.attempts + 1,
           wrongCount: old.wrongCount + 1,
           updatedAt: Date.now(),
+          preAttemptFsrs: old.fsrs,
           fsrs: scheduleFSRS(old.fsrs, 1),
         };
       }
-      const k = todayKey();
       return {
         ...prev,
-        dailyActivity: { ...prev.dailyActivity, [k]: (prev.dailyActivity[k] || 0) + attempt.totalCount },
+        dailyActivity: bumpDaily(prev),
         records: nextRecords,
         exams: [attempt, ...prev.exams].slice(0, 30),
       };
     });
   }, []);
 
-  const dueCount = useMemo(() => {
-    const now = Date.now();
-    return Object.values(progress.records).filter((r) => r.fsrs && r.fsrs.dueAt <= now).length;
-  }, [progress.records]);
-
-  const jumpToQuestion = (q: Question, statusFilter = 'ALL') => {
-    setFilters({ setKey: 'ALL', topic: 'ALL', qtype: 'ALL', status: statusFilter });
-    setActiveQuestionId(q.id);
-    setTab('practice');
-  };
-
-  if (loadError) {
-    return (
-      <div className="min-h-screen flex items-center justify-center p-6">
-        <div className="max-w-md text-center space-y-2">
-          <h1 className="text-lg font-bold">题库加载失败</h1>
-          <p className="text-xs font-mono" style={{ color: 'var(--err)' }}>{loadError}</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (!bank) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-3">
-        <Loader2 className="w-7 h-7 animate-spin" style={{ color: 'var(--brand)' }} />
-        <p className="text-sm font-medium" style={{ color: 'var(--ink-secondary)' }}>
-          正在加载浙大 C 程序设计全册 22 套 · 769 道真题库…
-        </p>
-      </div>
-    );
-  }
-
-  const navItems: { id: AppTab; label: string; icon: React.ComponentType<{ className?: string }>; badge?: number }[] = [
-    { id: 'dashboard', label: '总览看板', icon: LayoutDashboard },
-    { id: 'practice', label: '极速刷题', icon: Zap },
-    { id: 'review', label: '智能复习', icon: Brain, badge: dueCount || undefined },
-    { id: 'exam', label: '模拟考场', icon: GraduationCap },
-    { id: 'guide', label: '考情与资料', icon: Megaphone },
-    { id: 'cheatsheet', label: '考前速记', icon: BookMarked },
+  const navItems: { id: AppMode; label: string }[] = [
+    { id: 'home', label: '首页' },
+    { id: 'studio', label: '概念实验' },
+    { id: 'practice', label: '练习' },
+    { id: 'exam', label: '考试与资料' },
   ];
 
   return (
-    <div className="min-h-screen flex flex-col">
-      {/* Top Navigation Shell */}
-      <header
-        className="sticky top-0 z-30 h-14 border-b px-3 sm:px-6 flex items-center justify-between gap-3"
-        style={{
-          backgroundColor: progress.settings.theme === 'dark' ? 'rgba(11, 15, 21, 0.88)' : 'rgba(247, 246, 242, 0.88)',
-          backdropFilter: 'blur(12px)',
-          borderColor: 'var(--border-subtle)',
-        }}
-      >
-        {/* Brand */}
-        <button
-          onClick={() => setTab('dashboard')}
-          className="flex items-center gap-2.5 shrink-0 cursor-pointer"
+    <div className="min-h-screen flex flex-col" style={{ backgroundColor: 'var(--canvas)', color: 'var(--ink)' }}>
+      {/* Quiet Responsive Header — clean 2-row on narrow mobile, single 64px row on desktop */}
+      {!isExamLive && (
+        <header
+          className="sticky top-0 z-30 border-b"
+          style={{ backgroundColor: 'var(--surface)', borderColor: 'var(--rule)' }}
         >
           <div
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-white font-mono font-extrabold text-sm shadow-sm"
-            style={{ backgroundColor: 'var(--brand)' }}
+            className="mx-auto px-4 sm:px-8 lg:px-12 py-2 md:py-0 md:h-[64px] flex flex-wrap md:flex-nowrap items-center justify-between gap-y-2 gap-x-4"
+            style={{ maxWidth: 'var(--studio-max)' }}
           >
-            C
-          </div>
-          <div className="hidden sm:block text-left leading-tight">
-            <div className="text-sm font-extrabold tracking-tight" style={{ color: 'var(--ink-primary)' }}>
-              C·Master
-            </div>
-            <div className="text-[10px] font-medium" style={{ color: 'var(--ink-muted)' }}>
-              浙大 PTA 全册期末工坊
-            </div>
-          </div>
-        </button>
+            {/* Brand: restrained monograph mark */}
+            <button
+              type="button"
+              onClick={() => navigateMode('home')}
+              className="flex items-baseline gap-2.5 cursor-pointer bg-transparent border-none p-0 text-left shrink-0 whitespace-nowrap"
+            >
+              <span className="text-[17px] font-semibold tracking-[-0.015em]" style={{ color: 'var(--ink)' }}>
+                C 程序设计
+              </span>
+              <span className="hidden sm:inline text-[12.5px]" style={{ color: 'var(--ink-muted)' }}>
+                浙江大学 CS1002G
+              </span>
+            </button>
 
-        {/* Primary Tabs */}
-        <nav className="flex items-center gap-1 overflow-x-auto no-scrollbar">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const active = tab === item.id;
-            return (
+            {/* Quiet utility tools (right side on row 1 on mobile, far right on desktop) */}
+            <div className="flex items-center gap-1.5 shrink-0 md:order-3">
               <button
-                key={item.id}
-                onClick={() => setTab(item.id)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-[13px] font-semibold transition-all whitespace-nowrap cursor-pointer"
+                type="button"
+                onClick={() => setPaletteOpen(true)}
+                className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-[8px] border text-[13.5px] cursor-pointer whitespace-nowrap"
                 style={{
-                  backgroundColor: active ? 'var(--brand-soft)' : 'transparent',
-                  color: active ? 'var(--brand-ink)' : 'var(--ink-secondary)',
+                  backgroundColor: 'var(--canvas)',
+                  borderColor: 'var(--rule)',
+                  color: 'var(--ink-secondary)',
                 }}
+                aria-label="搜索概念与原题"
               >
-                <Icon className="w-4 h-4" />
-                <span>{item.label}</span>
-                {item.badge !== undefined && (
-                  <span
-                    className="px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold text-white"
-                    style={{ backgroundColor: 'var(--accent)' }}
-                  >
-                    {item.badge}
-                  </span>
-                )}
+                <Search className="w-3.5 h-3.5" />
+                <span className="hidden md:inline">搜索</span>
+                <span className="hidden md:inline kbd-key">⌘K</span>
               </button>
-            );
-          })}
-        </nav>
 
-        {/* Right Utility Controls */}
-        <div className="flex items-center gap-1.5 shrink-0">
-          <button
-            onClick={() => setPaletteOpen(true)}
-            className="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg border text-xs transition-colors cursor-pointer"
-            style={{
-              backgroundColor: 'var(--bg-surface)',
-              borderColor: 'var(--border-strong)',
-              color: 'var(--ink-muted)',
-            }}
-            title="全站毫秒级检索 (Ctrl+K)"
-          >
-            <Search className="w-3.5 h-3.5" />
-            <span className="hidden md:inline">搜题 / 知识点</span>
-            <span className="kbd-badge hidden sm:inline-flex">⌘K</span>
-          </button>
+              <button
+                type="button"
+                onClick={() =>
+                  updateSettings({ theme: progress.settings.theme === 'dark' ? 'light' : 'dark' })
+                }
+                className="p-2 rounded-[8px] border cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--surface)',
+                  borderColor: 'var(--rule)',
+                  color: 'var(--ink-secondary)',
+                }}
+                aria-label={progress.settings.theme === 'dark' ? '切换到日间纸白模式' : '切换到夜间石板灰模式'}
+                title={progress.settings.theme === 'dark' ? '日间纸白模式' : '夜间石板灰模式'}
+              >
+                {progress.settings.theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+              </button>
 
-          <span
-            className="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-mono"
-            style={{ backgroundColor: 'var(--ok-soft)', color: 'var(--ok)' }}
-            title="云端三引擎冗余 GCC C99 在线编译判题就绪"
-          >
-            <Terminal className="w-3 h-3" />
-            GCC C99
-          </span>
+              <button
+                type="button"
+                onClick={() => setSettingsOpen(true)}
+                className="p-2 rounded-[8px] border cursor-pointer"
+                style={{
+                  backgroundColor: 'var(--surface)',
+                  borderColor: 'var(--rule)',
+                  color: 'var(--ink-secondary)',
+                }}
+                aria-label="打开设置"
+                title="阅读与备份设置"
+              >
+                <Settings className="w-4 h-4" />
+              </button>
+            </div>
 
-          <button
-            onClick={() => updateSettings({ theme: progress.settings.theme === 'dark' ? 'light' : 'dark' })}
-            className="p-2 rounded-lg border cursor-pointer"
-            style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--ink-secondary)' }}
-            title="切换护眼纸感浅色 / 深夜聚焦暗色"
-          >
-            {progress.settings.theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-          </button>
-
-          <button
-            onClick={() => setSettingsOpen(true)}
-            className="p-2 rounded-lg border cursor-pointer"
-            style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-subtle)', color: 'var(--ink-secondary)' }}
-            title="偏好设置与进度备份"
-          >
-            <Settings className="w-4 h-4" />
-          </button>
-        </div>
-      </header>
+            {/* Strictly 4 primary navigation modes (full-width clean row 2 on mobile, centered on desktop) */}
+            <nav
+              className="w-full md:w-auto flex items-center justify-between md:justify-center gap-1 sm:gap-2 md:order-2 pt-1.5 md:pt-0 border-t md:border-t-0"
+              style={{ borderColor: 'var(--rule)' }}
+              aria-label="主导航"
+            >
+              {navItems.map((item) => {
+                const active = mode === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => navigateMode(item.id)}
+                    aria-current={active ? 'page' : undefined}
+                    className="px-2.5 sm:px-3 py-1.5 rounded-[8px] text-[13.5px] sm:text-[14.5px] cursor-pointer transition-colors whitespace-nowrap"
+                    style={{
+                      backgroundColor: active ? 'var(--selected-bg)' : 'transparent',
+                      color: active ? 'var(--selected-fg)' : 'var(--ink-secondary)',
+                      fontWeight: active ? 600 : 500,
+                    }}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </nav>
+          </div>
+        </header>
+      )}
 
       {/* Main Content */}
       <main className="flex-1">
-        {tab === 'dashboard' && (
-          <DashboardView
+        {mode === 'home' && (
+          <HomePage
+            graph={graph}
             bank={bank}
             progress={progress}
-            onStartSet={(setKey) => {
-              setFilters({ setKey, topic: 'ALL', qtype: 'ALL', status: 'ALL' });
-              const first = bank.questions.find((q) => q.setKey === setKey);
-              if (first) setActiveQuestionId(first.id);
-              setTab('practice');
-            }}
-            onStartTopic={(topic) => {
-              setFilters({ setKey: 'ALL', topic, qtype: 'ALL', status: 'ALL' });
-              const first = bank.questions.find((q) => q.topic === topic);
-              if (first) setActiveQuestionId(first.id);
-              setTab('practice');
-            }}
-            onStartReview={() => setTab('review')}
-            onStartExam={() => setTab('exam')}
-            onOpenGuide={() => setTab('guide')}
-            onQuickSprint={(mode) => {
-              if (mode === 'coding') {
-                setFilters({ setKey: 'ALL', topic: 'ALL', qtype: 'coding_all', status: 'ALL' });
-              } else if (mode === 'wrong') {
-                setFilters({ setKey: 'ALL', topic: 'ALL', qtype: 'ALL', status: 'wrong' });
-              } else {
-                setFilters({ setKey: 'ALL', topic: 'ALL', qtype: 'ALL', status: 'unseen' });
-              }
-              setTab('practice');
-            }}
-            onUpdateExamDate={(examDate) => updateSettings({ examDate })}
+            examTarget={progress.settings.examTarget}
+            onChangeTarget={(t: ExamTarget) => updateSettings({ examTarget: t })}
+            onOpenConcept={openConcept}
+            onOpenTrackPractice={openTrackPractice}
+            onOpenPractice={openPractice}
+            onOpenExam={openExamWithPreset}
           />
         )}
 
-        {tab === 'practice' && (
-          <PracticeView
-            questions={bank.questions}
-            sets={bank.sets}
+        {mode === 'studio' && (
+          <StudioPage
+            graph={graph}
+            bank={bank}
+            activeConceptId={activeConceptId}
+            onSelectConcept={openConcept}
             records={progress.records}
-            filters={filters}
-            onFiltersChange={setFilters}
-            activeQuestionId={activeQuestionId}
-            onActiveQuestionChange={setActiveQuestionId}
-            theme={progress.settings.theme}
-            editorFontSize={progress.settings.editorFontSize}
-            onEditorFontSizeChange={(editorFontSize) => updateSettings({ editorFontSize })}
-            autoAdvance={progress.settings.autoAdvance}
             onSubmitObjective={handleSubmitObjective}
-            onRecordCodingResult={handleRecordCodingResult}
-            onSaveCode={handleSaveCode}
-            onSaveBlanks={handleSaveBlanks}
-            onToggleStar={handleToggleStar}
-            onSaveNote={handleSaveNote}
-            onRateFSRS={handleRateFSRS}
+            onOpenQuestionInPractice={(qid, cid) => openPractice({ qid, conceptId: cid || 'ALL' })}
           />
         )}
 
-        {tab === 'review' && (
-          <ReviewView
-            questions={bank.questions}
-            records={progress.records}
-            onJumpToQuestion={(q, st) => jumpToQuestion(q, st || 'ALL')}
-            onLaunchQueue={(st) => {
-              setFilters({ setKey: 'ALL', topic: 'ALL', qtype: 'ALL', status: st });
-              setTab('practice');
-            }}
-          />
+        {mode === 'practice' && (
+          bankError ? (
+            <div className="mx-auto px-6 py-16 text-center space-y-3" style={{ maxWidth: 'var(--page-max)' }}>
+              <p className="text-[15.5px]" style={{ color: 'var(--wrong-fg)' }}>{bankError}</p>
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="px-4 py-2 rounded-[8px] text-[14px] font-medium cursor-pointer"
+                style={{ backgroundColor: 'var(--action-bg)', color: 'var(--action-fg)' }}
+              >
+                重新加载
+              </button>
+            </div>
+          ) : !bank ? (
+            <div className="mx-auto px-6 py-16 text-[15px]" style={{ maxWidth: 'var(--page-max)', color: 'var(--ink-secondary)' }}>
+              正在加载题库…
+            </div>
+          ) : (
+            <PracticePage
+              questions={bank.questions}
+              sets={bank.sets}
+              graph={graph}
+              records={progress.records}
+              filters={filters}
+              onFiltersChange={setFilters}
+              foldDuplicates={progress.settings.foldDuplicates}
+              onToggleFoldDuplicates={() =>
+                updateSettings({ foldDuplicates: !progress.settings.foldDuplicates })
+              }
+              activeQuestionId={activeQuestionId}
+              onActiveQuestionChange={(id) => {
+                setActiveQuestionId(id);
+                writeHash(`/practice/${id}`);
+                setProgress((prev) => ({ ...prev, lastQuestionId: id }));
+              }}
+              theme={progress.settings.theme}
+              editorFontSize={progress.settings.editorFontSize}
+              onEditorFontSizeChange={(n) => updateSettings({ editorFontSize: n })}
+              onSubmitObjective={handleSubmitObjective}
+              onRecordCodingResult={handleRecordCodingResult}
+              onSaveCode={handleSaveCode}
+              onSaveBlanks={handleSaveBlanks}
+              onToggleStar={handleToggleStar}
+              onSaveNote={handleSaveNote}
+              onRateFSRS={handleRateFSRS}
+              onOpenConcept={openConcept}
+            />
+          )
         )}
 
-        {tab === 'exam' && (
-          <ExamView
-            questions={bank.questions}
+        {mode === 'exam' && (
+          <ExamPage
+            questions={bank?.questions || []}
+            graph={graph}
             records={progress.records}
             examHistory={progress.exams}
+            activeExam={progress.activeExam || null}
+            onUpdateActiveExam={handleUpdateActiveExam}
             theme={progress.settings.theme}
             editorFontSize={progress.settings.editorFontSize}
-            onEditorFontSizeChange={(editorFontSize) => updateSettings({ editorFontSize })}
+            onEditorFontSizeChange={(n) => updateSettings({ editorFontSize: n })}
+            initialSubTab={examSubTab}
             autoStartPreset={pendingExamPreset}
             onConsumeAutoStart={() => setPendingExamPreset(null)}
             onFinishExam={handleFinishExam}
-            onJumpToQuestion={(q) => jumpToQuestion(q, 'ALL')}
+            onJumpToQuestion={(qid) => openPractice({ qid })}
+            onOpenConcept={openConcept}
           />
-        )}
-
-        {tab === 'guide' && (
-          <CourseGuideView
-            questions={bank.questions}
-            customGroupNotes={progress.settings.customGroupNotes || ''}
-            onUpdateCustomNotes={(customGroupNotes) => updateSettings({ customGroupNotes })}
-            onJumpToSet={(setKey) => {
-              setFilters({ setKey, topic: 'ALL', qtype: 'ALL', status: 'ALL' });
-              const first = bank.questions.find((q) => q.setKey === setKey);
-              if (first) setActiveQuestionId(first.id);
-              setTab('practice');
-            }}
-            onJumpToQuestion={(q) => jumpToQuestion(q, 'ALL')}
-            onStartTheoryExam={() => {
-              setPendingExamPreset('theory_40');
-              setTab('exam');
-            }}
-            onStartLabExam={() => {
-              setPendingExamPreset('lab_80');
-              setTab('exam');
-            }}
-          />
-        )}
-
-        {tab === 'cheatsheet' && (
-          <CheatsheetView questions={bank.questions} onJumpToQuestion={(q) => jumpToQuestion(q, 'ALL')} />
         )}
       </main>
 
       <CommandPalette
         open={paletteOpen}
         onClose={() => setPaletteOpen(false)}
-        questions={bank.questions}
-        sets={bank.sets}
+        graph={graph}
+        questions={bank?.questions || []}
+        sets={bank?.sets || []}
         records={progress.records}
-        onSelectQuestion={(q) => jumpToQuestion(q, 'ALL')}
-        onSelectSet={(setKey) => {
-          setFilters({ setKey, topic: 'ALL', qtype: 'ALL', status: 'ALL' });
-          const first = bank.questions.find((q) => q.setKey === setKey);
-          if (first) setActiveQuestionId(first.id);
-          setTab('practice');
-        }}
+        onSelectConcept={openConcept}
+        onSelectQuestion={(q) => openPractice({ qid: q.id })}
+        onSelectSet={(setKey) => openPractice({ setKey })}
       />
 
       <SettingsModal
@@ -539,8 +630,18 @@ export default function App() {
         onClose={() => setSettingsOpen(false)}
         progress={progress}
         onUpdateSettings={updateSettings}
-        onImportProgress={(p) => setProgress(p)}
-        onResetAll={() => setProgress(createEmptyProgress())}
+        onImportProgress={(imported) => {
+          setProgress({
+            ...createEmptyProgress(),
+            ...imported,
+            settings: { ...createEmptyProgress().settings, ...(imported.settings || {}) },
+          });
+        }}
+        onResetAll={() => {
+          const empty = createEmptyProgress();
+          setProgress(empty);
+          saveProgressNow(empty);
+        }}
       />
     </div>
   );
